@@ -67,6 +67,9 @@ class BleTransport(
         val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         const val MAX_LINKS = 4
         const val WANT_MTU = 247
+        /** Android rejects attribute values over 512 B; Android 14+ negotiates MTU 517 whatever we request. */
+        private const val MAX_ATTR_LEN = 512
+        fun frameLimit(mtu: Int) = minOf(mtu - 3, MAX_ATTR_LEN)
         private const val COOLDOWN_MS = 15_000L
         private const val NEIGHBOR_TTL_MS = 60_000L
     }
@@ -322,7 +325,7 @@ class BleTransport(
     inner class ServerLink(val device: BluetoothDevice) : Link {
         override val address: String = device.address
         var mtu = 23
-        override val maxFrame get() = mtu - 3
+        override val maxFrame get() = frameLimit(mtu)
         private val queue = ArrayDeque<ByteArray>()
         private var busy = false
         private var sentAt = 0L
@@ -337,13 +340,17 @@ class BleTransport(
             val f = queue.removeFirstOrNull() ?: return
             val s = server ?: return
             val ch = txChar ?: return
-            val ok = if (Build.VERSION.SDK_INT >= 33) {
-                s.notifyCharacteristicChanged(device, ch, false, f) == BluetoothStatusCodes.SUCCESS
-            } else {
-                @Suppress("DEPRECATION")
-                ch.value = f
-                @Suppress("DEPRECATION")
-                s.notifyCharacteristicChanged(device, ch, false)
+            val ok = try {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    s.notifyCharacteristicChanged(device, ch, false, f) == BluetoothStatusCodes.SUCCESS
+                } else {
+                    @Suppress("DEPRECATION")
+                    ch.value = f
+                    @Suppress("DEPRECATION")
+                    s.notifyCharacteristicChanged(device, ch, false)
+                }
+            } catch (e: Exception) { // never let one bad link kill the mesh thread
+                listener.log("Błąd wysyłki (${f.size} B): ${e.message}"); close(); return
             }
             if (ok) { busy = true; sentAt = System.currentTimeMillis(); handler.postDelayed({ pump() }, 2_100) }
             else { queue.addFirst(f); handler.postDelayed({ pump() }, 60) }
@@ -357,7 +364,7 @@ class BleTransport(
     inner class ClientLink(private val device: BluetoothDevice, val peerHash: Int) : Link {
         override val address: String = device.address
         var mtu = 23
-        override val maxFrame get() = mtu - 3
+        override val maxFrame get() = frameLimit(mtu)
         var ready = false
         private var gatt: BluetoothGatt? = null
         private var rx: BluetoothGattCharacteristic? = null
@@ -438,15 +445,19 @@ class BleTransport(
             val f = queue.removeFirstOrNull() ?: return
             val g = gatt ?: return
             val c = rx ?: return
-            val ok = if (Build.VERSION.SDK_INT >= 33) {
-                g.writeCharacteristic(c, f, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS
-            } else {
-                @Suppress("DEPRECATION")
-                c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-                @Suppress("DEPRECATION")
-                c.value = f
-                @Suppress("DEPRECATION")
-                g.writeCharacteristic(c)
+            val ok = try {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    g.writeCharacteristic(c, f, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS
+                } else {
+                    @Suppress("DEPRECATION")
+                    c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                    @Suppress("DEPRECATION")
+                    c.value = f
+                    @Suppress("DEPRECATION")
+                    g.writeCharacteristic(c)
+                }
+            } catch (e: Exception) { // never let one bad link kill the mesh thread
+                listener.log("Błąd wysyłki (${f.size} B): ${e.message}"); close(); return
             }
             if (ok) { busy = true; failures = 0 }
             else {
