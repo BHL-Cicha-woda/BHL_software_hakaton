@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -24,6 +25,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
@@ -38,35 +43,40 @@ import pl.krykom.Graph
 import pl.krykom.proto.AlertLevel
 
 object K {
-    val bg = Color(0xFF0B0F14)
-    val surface = Color(0xFF18202B)
-    val surface2 = Color(0xFF232E3D)
-    val text = Color(0xFFFFFFFF)
-    val muted = Color(0xFFB8C4D4)
-    val red = Color(0xFFE53935)
-    val redDark = Color(0xFFB71C1C)
-    val amber = Color(0xFFFFB300)
-    val green = Color(0xFF43A047)
-    val blue = Color(0xFF42A5F5)
+    val bg = Color(0xFF0A0F15)
+    val surface = Color(0xFF141B24)
+    val surface2 = Color(0xFF1E2833)
+    val outline = Color(0xFF2A3544)
+    val text = Color(0xFFF5F7FA)
+    val muted = Color(0xFFA3B1C2)
+    val red = Color(0xFFE5393B)
+    val redDark = Color(0xFFB3261E)
+    val amber = Color(0xFFFFB020)
+    val green = Color(0xFF2E9E4F)
+    val blue = Color(0xFF4DA3FF)
+    val purple = Color(0xFF6A3DC4)
     val highlight = Color(0xFFFFEB3B)
 
     fun levelColor(level: Int) = when (level) { AlertLevel.ALARM -> red; AlertLevel.WARNING -> amber; else -> blue }
     fun levelName(level: Int) = when (level) { AlertLevel.ALARM -> "ALARM"; AlertLevel.WARNING -> "OSTRZEŻENIE"; else -> "INFORMACJA" }
 }
 
+/** Slightly darker shade, for gradients and pressed looks. */
+fun Color.darker(f: Float = 0.82f) = Color(red * f, green * f, blue * f, alpha)
+
 @Composable
 fun KryTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
-            primary = K.red, onPrimary = Color.White, background = K.bg, onBackground = K.text,
+            primary = K.blue, onPrimary = Color.Black, background = K.bg, onBackground = K.text,
             surface = K.surface, onSurface = K.text, surfaceVariant = K.surface2, onSurfaceVariant = K.muted,
-            secondary = K.blue, error = K.red,
+            secondary = K.amber, error = K.red, outline = K.outline,
         ),
         content = content,
     )
 }
 
-/** Large, high-contrast action button (min 64 dp tall). */
+/** Large, high-contrast action button (min 64 dp tall) with a soft gradient and the icon in a round badge. */
 @Composable
 fun BigButton(
     text: String,
@@ -76,59 +86,83 @@ fun BigButton(
     textColor: Color = Color.White,
     enabled: Boolean = true,
     sub: String? = null,
-    fontSize: Int = 21,
+    fontSize: Int = 20,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(18.dp)
+    val flat = color == K.surface2 || color == K.surface
+    val bgMod = when {
+        !enabled -> Modifier.background(K.surface2, shape)
+        flat -> Modifier.background(color, shape).border(1.dp, K.outline, shape)
+        else -> Modifier.background(Brush.verticalGradient(listOf(color, color.darker())), shape)
+    }
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 64.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = textColor,
-            disabledContainerColor = K.surface2, disabledContentColor = K.muted),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 64.dp).then(bgMod),
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = textColor,
+            disabledContainerColor = Color.Transparent, disabledContentColor = K.muted),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(30.dp)); Spacer(Modifier.width(12.dp)) }
+        if (icon != null) {
+            val tint = if (enabled) textColor else K.muted
+            Box(Modifier.size(42.dp).background(tint.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(26.dp), tint = tint)
+            }
+            Spacer(Modifier.width(14.dp))
+        }
         Column(Modifier.weight(1f)) {
-            Text(text, fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-            if (sub != null) Text(sub, fontSize = 14.sp)
+            Text(text, fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = (fontSize + 4).sp)
+            if (sub != null) Text(sub, fontSize = 14.sp, color = (if (enabled) textColor else K.muted).copy(alpha = 0.8f))
         }
     }
 }
 
+/** Panel with a hairline outline; [border] adds a coloured accent stripe on the left (status at a glance). */
 @Composable
 fun Card(modifier: Modifier = Modifier, border: Color? = null, content: @Composable ColumnScope.() -> Unit) {
-    var m = modifier.fillMaxWidth().background(K.surface, RoundedCornerShape(14.dp))
-    if (border != null) m = m.border(3.dp, border, RoundedCornerShape(14.dp))
-    Column(m.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+    val shape = RoundedCornerShape(18.dp)
+    var m = modifier.fillMaxWidth().clip(shape).background(K.surface)
+        .border(1.dp, border?.copy(alpha = 0.55f) ?: K.outline, shape)
+    if (border != null) m = m.drawBehind { drawRect(border, size = Size(6.dp.toPx(), size.height)) }
+    Column(m.padding(start = if (border != null) 20.dp else 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 @Composable
 fun SectionTitle(text: String) {
-    Text(text.uppercase(), color = K.muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    Text(text.uppercase(), color = K.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
+        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
 }
 
 /** Colour + icon + text – status is never conveyed by colour alone. */
 @Composable
 fun Chip(text: String, color: Color, icon: ImageVector? = null) {
     Row(
-        Modifier.background(color.copy(alpha = 0.22f), RoundedCornerShape(8.dp)).border(1.dp, color, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+        Modifier.background(color.copy(alpha = 0.18f), RoundedCornerShape(50)).border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(16.dp), tint = color); Spacer(Modifier.width(4.dp)) }
+        if (icon != null) { Icon(icon, null, Modifier.size(16.dp), tint = color); Spacer(Modifier.width(5.dp)) }
         Text(text, color = K.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, fontSize = 26.sp, fontWeight = FontWeight.Black, color = K.text, modifier = modifier.padding(vertical = 6.dp))
+    Text(text, fontSize = 28.sp, fontWeight = FontWeight.Black, color = K.text, letterSpacing = (-0.3).sp,
+        modifier = modifier.padding(top = 4.dp, bottom = 6.dp))
 }
 
+/** Empty state: a soft outlined panel, so a blank screen still looks intentional. */
 @Composable
 fun Centered(text: String) {
-    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            .border(1.dp, K.outline, RoundedCornerShape(18.dp)).padding(horizontal = 20.dp, vertical = 26.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Text(text, color = K.muted, fontSize = 17.sp, textAlign = TextAlign.Center)
     }
 }

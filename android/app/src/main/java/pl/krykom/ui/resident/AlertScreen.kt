@@ -2,6 +2,14 @@ package pl.krykom.ui.resident
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.ui.graphics.Brush
+import pl.krykom.ui.darker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,30 +70,42 @@ fun AlertScreen(alertId: String, onClose: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(color).verticalScroll(rememberScrollState()).padding(20.dp),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(color, color.darker(0.7f))))
+            .verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(K.levelName(a.level), fontSize = 40.sp, fontWeight = FontWeight.Black, color = onColor)
-        Row(Modifier.background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(10.dp),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp).background(onColor.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(if (a.level == AlertLevel.INFO) Icons.Default.Info else Icons.Default.Warning, null, Modifier.size(34.dp), tint = onColor)
+            }
+            Text("  " + K.levelName(a.level), fontSize = 38.sp, fontWeight = FontWeight.Black, color = onColor, letterSpacing = 1.sp)
+        }
+        Row(Modifier.background(Color.White, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Verified, null, tint = K.green)
-            Text("  ✓ Zweryfikowany komunikat służb", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text("  Zweryfikowany komunikat służb", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
-        if (a.cancelled) Text("Ten komunikat został odwołany lub zastąpiony nowszym.", color = onColor, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text(Templates.label(a.template, lang), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = onColor)
-        Text(a.text, fontSize = 24.sp, color = onColor)
-        Text("${timeAgo(a.createdAt)}${if (a.radiusM > 0) " · obszar ${a.radiusM} m" else ""}", color = onColor, fontSize = 15.sp)
+        Column(
+            Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(20.dp)).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (a.cancelled) Text("Ten komunikat został odwołany lub zastąpiony nowszym.", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(Templates.label(a.template, lang), fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color.White)
+            Text(a.text, fontSize = 23.sp, color = Color.White, lineHeight = 30.sp)
+            Text("${timeAgo(a.createdAt)}${if (a.radiusM > 0) " · obszar ${a.radiusM} m" else ""}", color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp)
+        }
 
         if (!Graph.prefs.staffMode) {
-            Text("Odpowiedz jednym dotknięciem (z lokalizacją):", color = onColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            BigButton(Templates.label(Templates.SAFE, lang), K.green, icon = Icons.Default.CheckCircle) { reply(Templates.SAFE) }
-            BigButton(Templates.label(Templates.NEED_HELP, lang), Color.Black, icon = Icons.Default.PanTool) { reply(Templates.NEED_HELP) }
-            BigButton(Templates.label(Templates.CANNOT_EVACUATE, lang), Color(0xFF4A148C), icon = Icons.Default.Accessible) { reply(Templates.CANNOT_EVACUATE) }
+            Text("Odpowiedz jednym dotknięciem", color = onColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            BigButton(Templates.label(Templates.SAFE, lang), K.green, icon = Icons.Default.CheckCircle, sub = "wyślę z lokalizacją") { reply(Templates.SAFE) }
+            BigButton(Templates.label(Templates.NEED_HELP, lang), Color(0xFF1A1A1A), icon = Icons.Default.PanTool, sub = "służby zobaczą, gdzie jesteś") { reply(Templates.NEED_HELP) }
+            BigButton(Templates.label(Templates.CANNOT_EVACUATE, lang), K.purple, icon = Icons.Default.Accessible, sub = "np. osoba leżąca, brak transportu") { reply(Templates.CANNOT_EVACUATE) }
             OutlinedTextField(
                 address, { address = it }, label = { Text("Adres / piętro (opcjonalnie)") }, singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
-                    focusedTextColor = Color.Black, unfocusedTextColor = Color.Black, focusedLabelColor = Color.Black, unfocusedLabelColor = Color.DarkGray),
+                    focusedTextColor = Color.Black, unfocusedTextColor = Color.Black, focusedLabelColor = Color.Black, unfocusedLabelColor = Color.DarkGray,
+                    focusedBorderColor = Color.Black, unfocusedBorderColor = Color.Transparent),
             )
         }
         BigButton("Rozumiem", Color.White, textColor = Color.Black, icon = Icons.Default.ThumbUp) {

@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -227,15 +228,19 @@ private fun CounterRow(c: Counters) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Big("${c.safe}", "bezpieczni", K.green, Modifier.weight(1f))
         Big("${c.help}", "pomocy", K.red, Modifier.weight(1f))
-        Big("${c.cannot}", "nie mogą się ewak.", K.red, Modifier.weight(1f))
+        Big("${c.cannot}", "nie mogą wyjść", K.purple, Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun Big(n: String, label: String, color: Color, modifier: Modifier) {
-    Column(modifier.background(color.copy(alpha = 0.18f), RoundedCornerShape(10.dp)).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(n, fontSize = 30.sp, fontWeight = FontWeight.Black, color = K.text)
-        Text(label, fontSize = 12.sp, color = K.muted)
+    Column(
+        modifier.background(color.copy(alpha = 0.13f), RoundedCornerShape(14.dp))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(14.dp)).padding(vertical = 10.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(n, fontSize = 30.sp, fontWeight = FontWeight.Black, color = if (n == "0") K.text else color.copy(alpha = 1f))
+        Text(label, fontSize = 12.sp, color = K.muted, maxLines = 1, fontWeight = FontWeight.Medium)
     }
 }
 

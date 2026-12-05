@@ -11,6 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.RadioButtonChecked
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import pl.krykom.ui.Chip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -62,8 +69,13 @@ fun ChatList(onOpen: (Long) -> Unit) {
         item {
             Card(Modifier.clickable { onOpen(0L) }, border = K.blue) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Groups, null, tint = K.blue)
-                    Text("  Okolica – wszyscy w pobliżu", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.text)
+                    Box(Modifier.size(46.dp).background(K.blue.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Groups, null, tint = K.blue)
+                    }
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text("Okolica", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.text)
+                        Text("wiadomość do wszystkich w pobliżu", fontSize = 14.sp, color = K.muted)
+                    }
                 }
             }
         }
@@ -72,10 +84,15 @@ fun ChatList(onOpen: (Long) -> Unit) {
         items(contacts, key = { it.code }) { p ->
             Card(Modifier.clickable { onOpen(p.code) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Person, null, tint = K.muted)
-                    Text("  ${p.name}", fontSize = 19.sp, color = K.text)
+                    Box(Modifier.size(46.dp).background(K.blue.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
+                        Text(p.name.trim().take(1).uppercase().ifEmpty { "?" }, fontSize = 20.sp, fontWeight = FontWeight.Black, color = K.blue)
+                    }
+                    Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(p.name, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = K.text)
+                        Chip(Trust.label(p.trust), if (p.trust == Trust.UNKNOWN) K.amber else K.green)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.Send, null, tint = K.muted)
                 }
-                Text(Trust.label(p.trust), color = K.muted, fontSize = 13.sp)
             }
         }
     }
@@ -153,14 +170,17 @@ fun ReportForOther() {
     var address by remember { mutableStateOf("") }
     var template by remember { mutableStateOf(Templates.NEED_HELP) }
     val lang = Graph.prefs.lang
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScreenTitle("Zgłoś za kogoś")
+        Text("Dla sąsiada bez telefonu – wyślemy zgłoszenie z Twoją lokalizacją.", color = K.muted, fontSize = 15.sp)
         OutlinedTextField(name, { name = it }, label = { Text("Imię osoby") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(address, { address = it }, label = { Text("Adres / piętro") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         listOf(Templates.NEED_HELP, Templates.CANNOT_EVACUATE, Templates.NEED_MEDS, Templates.SAFE).forEach { t ->
+            val on = t == template
             BigButton(
-                (if (t == template) "● " else "○ ") + Templates.label(t, lang),
-                if (t == template) K.blue else K.surface2,
+                Templates.label(t, lang), if (on) K.blue else K.surface2,
+                icon = if (on) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
+                textColor = if (on) Color.Black else K.text, fontSize = 18,
             ) { template = t }
         }
         BigButton("Wyślij zgłoszenie", K.red, icon = Icons.AutoMirrored.Filled.Send, enabled = name.isNotBlank()) {

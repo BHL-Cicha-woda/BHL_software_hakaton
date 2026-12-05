@@ -15,6 +15,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -118,7 +125,7 @@ private fun OverlayHost(overlay: Overlay, setOverlay: (Overlay) -> Unit): Boolea
             IconButton(onClick = { setOverlay(if (overlay == Overlay.DIAGNOSTICS) Overlay.SETTINGS else Overlay.NONE) }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Wstecz", tint = K.text)
             }
-            Text("Wstecz", color = K.text, fontSize = 18.sp)
+            Text("Wstecz", color = K.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
         when (overlay) {
             Overlay.SETTINGS -> SettingsScreen { setOverlay(Overlay.DIAGNOSTICS) }
@@ -133,12 +140,13 @@ private data class Tab(val label: String, val icon: ImageVector)
 
 @Composable
 private fun BottomBar(tabs: List<Tab>, selected: Int, onSelect: (Int) -> Unit) {
-    NavigationBar(containerColor = K.surface) {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(K.outline))
+    NavigationBar(containerColor = K.surface, tonalElevation = 0.dp) {
         tabs.forEachIndexed { i, t ->
             NavigationBarItem(
                 selected = i == selected, onClick = { onSelect(i) },
                 icon = { Icon(t.icon, null) }, label = { Text(t.label, fontSize = 12.sp, maxLines = 1) },
-                colors = NavigationBarItemDefaults.colors(selectedIconColor = Color.Black, indicatorColor = K.amber,
+                colors = NavigationBarItemDefaults.colors(selectedIconColor = Color.Black, indicatorColor = K.amber.copy(alpha = 0.95f),
                     unselectedIconColor = K.muted, unselectedTextColor = K.muted, selectedTextColor = K.text),
             )
         }
@@ -178,11 +186,22 @@ private fun StaffMain() {
     val tabs = listOf(Tab("Do reakcji", Icons.Default.NotificationImportant), Tab("Nowy", Icons.Default.Campaign),
         Tab("Komunikaty", Icons.Default.ViewList), Tab("Mapa", Icons.Default.Map), Tab("Osoby", Icons.Default.People))
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(K.amber).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("SZTAB", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 20.sp)
-            Text("   urządzenia obok: ${diag.neighborCount}", color = Color.Black, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            IconButton(onClick = { overlay = Overlay.SETTINGS }) { Icon(Icons.Default.Settings, "Ustawienia", tint = Color.Black) }
+        Row(
+            Modifier.fillMaxWidth().background(K.surface).padding(start = 14.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(Modifier.background(K.amber, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Shield, null, Modifier.size(18.dp), tint = Color.Black)
+                Text(" SZTAB", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp)
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f)) {
+                Chip("Obok: ${diag.neighborCount}", if (diag.neighborCount > 0) K.green else K.amber, Icons.Default.Devices)
+            }
+            IconButton(onClick = { overlay = Overlay.SETTINGS }) { Icon(Icons.Default.Settings, "Ustawienia", tint = K.text) }
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(K.outline))
         Box(Modifier.weight(1f)) {
             when (tab) {
                 0 -> ToReactTab()

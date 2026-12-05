@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -36,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -51,10 +54,14 @@ import pl.krykom.service.MeshService
 private fun SwitchRow(title: String, sub: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 18.sp, color = K.text)
+            Text(title, fontSize = 18.sp, color = K.text, fontWeight = FontWeight.Bold)
             if (sub != null) Text(sub, fontSize = 14.sp, color = K.muted)
         }
-        Switch(checked, onChange)
+        Spacer(Modifier.width(12.dp))
+        Switch(checked, onChange, colors = SwitchDefaults.colors(
+            checkedThumbColor = Color.White, checkedTrackColor = K.green, checkedBorderColor = K.green,
+            uncheckedThumbColor = K.muted, uncheckedTrackColor = K.surface2, uncheckedBorderColor = K.muted,
+        ))
     }
 }
 

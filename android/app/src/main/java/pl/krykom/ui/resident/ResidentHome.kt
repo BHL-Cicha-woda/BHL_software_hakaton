@@ -2,6 +2,16 @@ package pl.krykom.ui.resident
 
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -60,22 +70,27 @@ import pl.krykom.ui.SectionTitle
 import pl.krykom.ui.timeAgo
 
 /** Top status strip: crisis mode, neighbours, battery role. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatusStrip() {
     val diag by Graph.engine.diag.collectAsState()
     Graph.prefs.changes.collectAsState().value
     val relay = Graph.power.isRelay()
-    Column(Modifier.fillMaxWidth().background(K.surface).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(
+        Modifier.fillMaxWidth().background(K.surface, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (Graph.prefs.crisisMode) Chip("Tryb kryzysowy", K.red, Icons.Default.Shield) else Chip("Tryb kryzysowy wył.", K.muted)
-            Chip("Urządzenia obok: ${diag.neighborCount}", if (diag.neighborCount > 0) K.green else K.amber, Icons.Default.Devices)
+            Chip("Obok: ${diag.neighborCount}", if (diag.neighborCount > 0) K.green else K.amber, Icons.Default.Devices)
+            Chip("${Graph.power.batteryPercent}%", if (relay) K.green else K.amber, if (relay) Icons.Default.BatteryFull else Icons.Default.BatteryAlert)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (relay) Icons.Default.SwapHoriz else Icons.Default.BatteryAlert, null, tint = if (relay) K.green else K.amber)
-            Text("  ${Graph.power.roleLabel()} (${Graph.power.batteryPercent}%)", color = K.text, fontSize = 15.sp)
+            Icon(if (relay) Icons.Default.SwapHoriz else Icons.Default.BatteryAlert, null, Modifier.size(20.dp), tint = if (relay) K.green else K.amber)
+            Text("  ${Graph.power.roleLabel()}", color = K.muted, fontSize = 14.sp)
         }
-        if (diag.bleStatus != "aktywny" && Graph.prefs.crisisMode) Text("Bluetooth: ${diag.bleStatus}", color = K.amber, fontSize = 15.sp)
+        if (diag.bleStatus != "aktywny" && Graph.prefs.crisisMode) Text("Bluetooth: ${diag.bleStatus}", color = K.amber, fontSize = 14.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -83,38 +98,49 @@ fun StatusStrip() {
 fun sosSentText() = if (Graph.location.e6().let { it.first != 0 || it.second != 0 }) "SOS wysłane z lokalizacją"
     else "SOS wysłane – bez lokalizacji (brak GPS)"
 
-/** Hold for 2 s to send SOS with location – no further questions. */
+/** Hold for 2 s to send SOS with location – no further questions. A soft pulsing halo invites the press. */
 @Composable
-fun SosButton(modifier: Modifier = Modifier, size: Int = 220) {
+fun SosButton(modifier: Modifier = Modifier, size: Int = 230) {
     val ctx = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
+    val pulse by rememberInfiniteTransition(label = "sos").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "halo",
+    )
     Box(modifier.size(size.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size.dp)) {
+            val r = this.size.minDimension / 2
+            drawCircle(K.red.copy(alpha = 0.28f * (1 - pulse)), radius = r * (0.82f + 0.18f * pulse))
+            drawCircle(K.red.copy(alpha = 0.12f), radius = r * 0.9f)
+        }
         Box(
-            Modifier.size((size - 20).dp).background(K.red, CircleShape).pointerInput(Unit) {
-                detectTapGestures(onPress = {
-                    val job = scope.launch {
-                        progress.snapTo(0f)
-                        progress.animateTo(1f, tween(2000, easing = LinearEasing))
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        val err = Graph.messenger.sendTemplate(Templates.SOS)
-                        Toast.makeText(ctx, err ?: sosSentText(), Toast.LENGTH_LONG).show()
-                    }
-                    tryAwaitRelease()
-                    if (progress.value < 1f) job.cancel()
-                    scope.launch { progress.snapTo(0f) }
-                })
-            },
+            Modifier.size((size - 46).dp)
+                .background(Brush.radialGradient(listOf(Color(0xFFFF6B6B), K.red, K.redDark)), CircleShape)
+                .border(4.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                .pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        val job = scope.launch {
+                            progress.snapTo(0f)
+                            progress.animateTo(1f, tween(2000, easing = LinearEasing))
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            val err = Graph.messenger.sendTemplate(Templates.SOS)
+                            Toast.makeText(ctx, err ?: sosSentText(), Toast.LENGTH_LONG).show()
+                        }
+                        tryAwaitRelease()
+                        if (progress.value < 1f) job.cancel()
+                        scope.launch { progress.snapTo(0f) }
+                    })
+                },
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("SOS", fontSize = 64.sp, fontWeight = FontWeight.Black, color = Color.White)
-                Text("przytrzymaj 2 s", fontSize = 17.sp, color = Color.White)
+                Text("SOS", fontSize = 66.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 2.sp)
+                Text("przytrzymaj 2 s", fontSize = 16.sp, color = Color.White.copy(alpha = 0.9f), fontWeight = FontWeight.Medium)
             }
         }
-        Canvas(Modifier.size(size.dp)) {
-            drawArc(Color.White, -90f, 360f * progress.value, false, style = Stroke(width = 14.dp.toPx()))
+        Canvas(Modifier.size((size - 30).dp)) {
+            drawArc(Color.White, -90f, 360f * progress.value, false, style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round))
         }
     }
 }
@@ -140,11 +166,15 @@ fun ResidentHome(onOpenAlert: (String) -> Unit) {
                     val err = Graph.messenger.sendTemplate(t)
                     Toast.makeText(ctx, err ?: "Wysłano: ${Templates.label(t, lang)}", Toast.LENGTH_SHORT).show()
                 }
+                Column(Modifier.fillMaxWidth()) {
+                    SectionTitle("Jednym dotknięciem")
+                    Text("Wysyła od razu, razem z Twoją lokalizacją", color = K.muted, fontSize = 14.sp)
+                }
                 BigButton(Templates.label(Templates.SAFE, lang), K.green, icon = Icons.Default.CheckCircle) { send(Templates.SAFE) }
                 BigButton(Templates.label(Templates.NEED_HELP, lang), K.amber, textColor = Color.Black, icon = Icons.Default.PanTool) { send(Templates.NEED_HELP) }
                 BigButton(Templates.label(Templates.NEED_MEDS, lang), K.blue, textColor = Color.Black, icon = Icons.Default.LocalPharmacy) { send(Templates.NEED_MEDS) }
             }
-            SectionTitle("Komunikaty służb")
+            Box(Modifier.fillMaxWidth()) { SectionTitle("Komunikaty służb") }
             if (alerts.isEmpty()) Centered("Brak komunikatów")
             alerts.forEach { AlertRow(it) { onOpenAlert(it.id) } }
         }
@@ -155,7 +185,8 @@ fun ResidentHome(onOpenAlert: (String) -> Unit) {
 fun AlertRow(a: MessageEntity, onClick: () -> Unit) {
     val lang = Graph.prefs.lang
     Card(Modifier.clickable(onClick = onClick), border = if (a.cancelled) null else K.levelColor(a.level)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(K.levelName(a.level), K.levelColor(a.level))
             Chip("Zweryfikowany", K.green, Icons.Default.Verified)
             if (a.cancelled) Chip("ODWOŁANY / NIEAKTUALNY", K.muted)
