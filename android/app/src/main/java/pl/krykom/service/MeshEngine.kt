@@ -170,7 +170,7 @@ class MeshEngine(
         fun typeName(t: Int) = when (t) {
             MsgType.HELLO -> "HELLO"; MsgType.TEXT -> "TEXT"; MsgType.SOS -> "SOS"; MsgType.ALERT -> "ALERT"
             MsgType.ALERT_CANCEL -> "ALERT_CANCEL"; MsgType.STATUS -> "STATUS"; MsgType.STATUS_BATCH -> "STATUS_BATCH"
-            MsgType.REGISTRY_UPDATE -> "REGISTRY_UPDATE"; MsgType.REVOKE -> "REVOKE"; MsgType.OFFER -> "OFFER"; else -> "?$t"
+            MsgType.REGISTRY_UPDATE -> "REGISTRY_UPDATE"; MsgType.REVOKE -> "REVOKE"; MsgType.OFFER -> "OFFER"; MsgType.OFFER_CANCEL -> "OFFER_CANCEL"; else -> "?$t"
         }
     }
 }

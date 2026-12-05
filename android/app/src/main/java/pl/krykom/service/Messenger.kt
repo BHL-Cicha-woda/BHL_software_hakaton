@@ -80,12 +80,22 @@ class Messenger(
     }
 
     /** Announcement that this person can share resources; carries the current position when known. */
-    fun sendOffer(resources: Int, note: String): String? {
+    fun sendOffer(resources: Int, note: String, ttlHours: Int = 12): String? {
         val me = personal() ?: return "Brak kodu osobistego"
         if (resources == 0) return "Wybierz, czym możesz się podzielić"
         lowBatteryBlock()?.let { return it }
         val (lat, lon) = location.e6() // (0, 0) = no fix: still sent, people arrange details in chat
-        send(factory.build(me, MsgType.OFFER, Priority.NORMAL, pl.krykom.proto.OfferPayload(resources, note.trim()).encode(), lat = lat, lon = lon))
+        send(factory.build(me, MsgType.OFFER, Priority.NORMAL, pl.krykom.proto.OfferPayload(resources, note.trim()).encode(),
+            ttlSec = ttlHours * Ttl.HOUR, lat = lat, lon = lon))
+        return null
+    }
+
+    /** Author withdraws their offer; the cancel lives as long as the offer would, so late copies are hidden too. */
+    fun cancelOffer(offer: MessageEntity): String? {
+        val me = personal() ?: return "Brak kodu osobistego"
+        if (offer.sender != me.code) return "To nie jest Twoje ogłoszenie"
+        val ttl = (offer.expiresAt - System.currentTimeMillis() / 1000).coerceAtLeast(Ttl.HOUR)
+        send(factory.build(me, MsgType.OFFER_CANCEL, Priority.NORMAL, SimplePayloads.cancel(offer.id.hexToBytes()), ttlSec = ttl))
         return null
     }
 

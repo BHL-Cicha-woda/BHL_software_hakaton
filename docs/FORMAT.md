@@ -40,7 +40,8 @@ Klucze publiczne przesyłane są jako surowe X‖Y (64 B).
 | 6 | STATUS_BATCH | zarezerwowany | – |
 | 7 | REGISTRY_UPDATE | kod (8) + zaufanie (1) + czy klucz (1) + [klucz (64)] + imię UTF-8 (≤ 40) | **sztabu** |
 | 8 | REVOKE | kod (8) | **sztabu** |
-| 9 | OFFER | zasoby (1, flagi: 1 woda, 2 jedzenie, 4 prąd, 8 leki, 16 nocleg, 32 transport) + opis UTF-8; pozycja nadawcy w lat/lon nagłówka; ważne 12 h | nadawcy |
+| 9 | OFFER | zasoby (1, flagi: 1 woda, 2 jedzenie, 4 prąd, 8 leki, 16 nocleg, 32 transport) + opis UTF-8; pozycja nadawcy w lat/lon nagłówka; ważność wybiera autor (2 h – 3 dni) | nadawcy |
+| 10 | OFFER_CANCEL | id ogłoszenia (16); działa tylko dla ogłoszeń tego samego nadawcy | nadawcy |
 
 Aktualizacja komunikatu = nowy `ALERT` z tą samą **serią** i wersją +1; starsze wersje są oznaczane jako nieaktualne.
 

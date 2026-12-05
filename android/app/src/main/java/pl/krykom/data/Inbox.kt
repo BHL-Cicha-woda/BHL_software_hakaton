@@ -59,12 +59,14 @@ class Inbox(
         val e = decodeToEntity(m, own = true, unknown = false) ?: return@post
         dao.insertMessage(e)
         if (m.type == MsgType.ALERT) dao.cancelSeries(e.series, e.id)
+        if (m.type == MsgType.OFFER_CANCEL) dao.applyOfferCancels()
     }
 
     private fun decodeToEntity(m: MeshMessage, own: Boolean, unknown: Boolean): MessageEntity? = runCatching {
         when (m.type) {
             MsgType.TEXT -> base(m, own).copy(text = String(m.payload, Charsets.UTF_8))
             MsgType.SOS -> SosPayload.decode(m.payload).let { base(m, own, unknown).copy(template = it.template, text = it.note) }
+            MsgType.OFFER_CANCEL -> base(m, own).copy(text = m.payload.copyOf(16).toHex())
             MsgType.OFFER -> pl.krykom.proto.OfferPayload.decode(m.payload).let { base(m, own, unknown).copy(template = it.resources, text = it.note) }
             MsgType.ALERT -> AlertPayload.decode(m.payload).let {
                 base(m, own).copy(text = it.text, template = it.template, level = it.level, series = it.series, version = it.version)
@@ -106,7 +108,7 @@ class Inbox(
                     autoStatus(m, StatusState.DELIVERED, registry.staffCode)
                 }
             }
-            MsgType.OFFER -> decodeToEntity(m, false, unknown)?.let { dao.insertMessage(it) }
+            MsgType.OFFER, MsgType.OFFER_CANCEL -> decodeToEntity(m, false, unknown)?.let { dao.insertMessage(it); dao.applyOfferCancels() }
             MsgType.ALERT_CANCEL -> {
                 val ref = m.payload.copyOf(16).toHex()
                 val target = dao.message(ref) ?: return

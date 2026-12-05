@@ -371,7 +371,7 @@ fun MapTab() {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { ScreenTitle("Mapa (offline)") }
         item {
-            Canvas(Modifier.fillMaxWidth().aspectRatio(1f).background(Color(0xFF0E1A12), RoundedCornerShape(14.dp))) {
+            Canvas(Modifier.fillMaxWidth().aspectRatio(1f).background(Color.Black, RoundedCornerShape(14.dp))) {
                 val c = Offset(size.width / 2, size.height / 2)
                 val scale = (size.minDimension / 2) / maxR
                 for (i in 1..3) drawCircle(Color(0xFF2E7D32), radius = size.minDimension / 2 * i / 3, center = c, style = Stroke(2f))

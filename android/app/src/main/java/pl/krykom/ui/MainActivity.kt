@@ -123,7 +123,7 @@ private fun OverlayHost(overlay: Overlay, setOverlay: (Overlay) -> Unit): Boolea
     if (overlay == Overlay.NONE) return false
     BackHandler { setOverlay(if (overlay == Overlay.DIAGNOSTICS) Overlay.SETTINGS else Overlay.NONE) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(K.surface).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(K.bg).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { setOverlay(if (overlay == Overlay.DIAGNOSTICS) Overlay.SETTINGS else Overlay.NONE) }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Wstecz", tint = K.text)
             }
@@ -143,7 +143,7 @@ private data class Tab(val label: String, val icon: ImageVector)
 @Composable
 private fun BottomBar(tabs: List<Tab>, selected: Int, onSelect: (Int) -> Unit) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(K.outline))
-    NavigationBar(containerColor = K.surface, tonalElevation = 0.dp) {
+    NavigationBar(containerColor = K.bg, tonalElevation = 0.dp) {
         tabs.forEachIndexed { i, t ->
             NavigationBarItem(
                 selected = i == selected, onClick = { onSelect(i) },
@@ -190,7 +190,7 @@ private fun StaffMain() {
         Tab("Komunikaty", Icons.Default.ViewList), Tab("Mapa", Icons.Default.Map), Tab("Osoby", Icons.Default.People))
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().background(K.surface).padding(start = 14.dp, top = 6.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().background(K.bg).padding(start = 14.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(Modifier.background(K.amber, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 5.dp),

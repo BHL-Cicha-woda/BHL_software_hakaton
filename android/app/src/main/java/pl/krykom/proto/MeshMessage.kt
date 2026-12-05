@@ -16,6 +16,8 @@ object MsgType {
     const val REVOKE = 8
     /** Resident announcement: "I can share water/food/power…", with the sender's position in the header. */
     const val OFFER = 9
+    /** Author withdraws their own OFFER; payload = 16-byte id of the offer. */
+    const val OFFER_CANCEL = 10
 
     /** Types that must carry a valid staff signature. */
     val STAFF_ONLY = setOf(ALERT, ALERT_CANCEL, REGISTRY_UPDATE, REVOKE)
