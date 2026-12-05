@@ -1,0 +1,15 @@
+# Słownik słów kluczowych podnoszących priorytet wiadomości TEXT do "pilne" (2).
+# Format: kategoria: rdzeń, rdzeń, ...   (dopasowanie bez polskich znaków i wielkości liter,
+# rdzeń dopasowuje początek słowa; wpis ze spacją dopasowuje frazę w dowolnym miejscu).
+# PL
+zycie: rann, ranion, nieprzytom, krew, krwaw, zawal, nie oddycha, uwiezi, tonie, tone, tonac, topi, dziecko, dzieci, porod, rodzi
+zagrozenie: pozar, ogien, ognia, pali sie, dym, gaz, woda, wody, zalan, zalew, powodz, zawalon, zawalil, prad
+prosba: pomoc, ratunk, sos, ewakuac, lek, insulin
+# EN
+life: injur, wounded, unconscious, blood, bleed, heart attack, not breathing, trapped, drown, child, labor, labour
+hazard: fire, smoke, gas, flood, collapsed, electric
+request: help, rescue, evacuat, medicine, insulin
+# UK
+zhyttia: поранен, без свідом, непритом, кров, інфаркт, не дихає, заблокован, тоне, дитин, полог
+nebezpeka: пожеж, вогон, вогн, дим, газ, вод, затоп, повін, обвал, струм
+prokhannia: допомог, рятуй, евакуац, лік, інсулін
