@@ -64,6 +64,8 @@ class PeerSession(
         private set
     /** Ids the peer already has or has been offered – never offered twice. */
     private val offered = HashSet<String>()
+    /** Ids the peer offered us (bounded); used to re-ask after the registry changes. */
+    private val peerOffered = LinkedHashSet<String>()
 
     fun start() {
         link.send(Frames.meta(myShortHash))
@@ -77,6 +79,14 @@ class PeerSession(
         Frames.idList(Frames.INV, fresh, link.maxFrame).forEach(link::send)
     }
 
+    /** The registry changed: ask again for offered messages we rejected (e.g. from a code that was unknown then). */
+    fun rewant() {
+        val want = router.missing(peerOffered.toList())
+        if (want.isEmpty()) return
+        lastActivity = clock()
+        Frames.idList(Frames.WANT, want, link.maxFrame).forEach(link::send)
+    }
+
     fun onFrame(frame: ByteArray) {
         if (frame.isEmpty()) return
         lastActivity = clock()
@@ -88,6 +98,8 @@ class PeerSession(
             Frames.INV -> {
                 val ids = Frames.parseIds(frame)
                 offered += ids // the peer has them, no need to offer back
+                peerOffered += ids
+                while (peerOffered.size > 2000) peerOffered.remove(peerOffered.first())
                 val want = router.missing(ids)
                 if (want.isNotEmpty()) Frames.idList(Frames.WANT, want, link.maxFrame).forEach(link::send)
             }

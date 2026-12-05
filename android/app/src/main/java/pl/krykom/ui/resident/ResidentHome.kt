@@ -79,6 +79,10 @@ fun StatusStrip() {
     }
 }
 
+/** Honest confirmation: say when there was no GPS fix to attach. */
+fun sosSentText() = if (Graph.location.e6().let { it.first != 0 || it.second != 0 }) "SOS wysłane z lokalizacją"
+    else "SOS wysłane – bez lokalizacji (brak GPS)"
+
 /** Hold for 2 s to send SOS with location – no further questions. */
 @Composable
 fun SosButton(modifier: Modifier = Modifier, size: Int = 220) {
@@ -95,7 +99,7 @@ fun SosButton(modifier: Modifier = Modifier, size: Int = 220) {
                         progress.animateTo(1f, tween(2000, easing = LinearEasing))
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         val err = Graph.messenger.sendTemplate(Templates.SOS)
-                        Toast.makeText(ctx, err ?: "SOS wysłane z lokalizacją", Toast.LENGTH_LONG).show()
+                        Toast.makeText(ctx, err ?: sosSentText(), Toast.LENGTH_LONG).show()
                     }
                     tryAwaitRelease()
                     if (progress.value < 1f) job.cancel()

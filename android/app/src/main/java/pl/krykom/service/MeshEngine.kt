@@ -86,7 +86,10 @@ class MeshEngine(
     }
 
     /** Registry changed (e.g. a person got registered): re-sync with everyone nearby. */
-    fun resync() = handler.post { transport?.kick() }
+    fun resync() = handler.post {
+        sessions.values.forEach { it.rewant() }
+        transport?.kick()
+    }
 
     // ---------- TransportListener ----------
 
@@ -123,6 +126,8 @@ class MeshEngine(
         sessions.values.filter { it !== from }.forEach { it.offer(listOf(stored.id)) }
         if (m.priority <= Priority.ALERT) transport?.boost()
         onAccepted(stored)
+        // A registry change can make earlier "unknown code" rejects acceptable: fetch them now.
+        if (m.type == MsgType.REGISTRY_UPDATE) resync()
         publishDiag()
     }
 

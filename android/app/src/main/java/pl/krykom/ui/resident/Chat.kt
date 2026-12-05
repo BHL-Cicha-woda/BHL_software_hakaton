@@ -108,7 +108,7 @@ fun Conversation(peer: Long, onBack: () -> Unit) {
                 Text("Wygląda na pilną sprawę. Wysłać SOS z lokalizacją?", color = K.text, fontSize = 16.sp)
                 BigButton("Wyślij jako SOS", K.red, icon = Icons.Default.Warning) {
                     Graph.messenger.sendTemplate(Templates.SOS, text.trim())
-                    Toast.makeText(ctx, "SOS wysłane z lokalizacją", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, sosSentText(), Toast.LENGTH_LONG).show()
                     text = ""
                 }
             }

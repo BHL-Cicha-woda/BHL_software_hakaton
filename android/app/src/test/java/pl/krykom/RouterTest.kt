@@ -186,4 +186,21 @@ class RouterTest {
         assertTrue(!c.isKnown(fake.id))
         assertEquals(1, b.stats.dropped[DropReason.UNKNOWN_SENDER])
     }
+
+    @Test fun afterRegistrationRejectedMessageIsFetchedInSameSession() {
+        val a = node(alice); val regB = Registry(MemoryRegistryStore(), staff.publicKey)
+        val b = Router(regB, MemoryRelayStore(), clock)
+        val msg = text(alice, "zanim mnie zarejestrowano")
+        a.originate(msg)
+        val got = mutableListOf<Stored>()
+        val cb = object : PeerSession.Callbacks { override fun onAccepted(stored: Stored, from: PeerSession) { got += stored } }
+        val la = Pipe("b"); val lb = Pipe("a")
+        val sa = PeerSession(la, a, 1, cb, clock); val sb = PeerSession(lb, b, 2, cb, clock)
+        fun pump() { while (la.queue.isNotEmpty() || lb.queue.isNotEmpty()) { la.queue.removeFirstOrNull()?.let(sb::onFrame); lb.queue.removeFirstOrNull()?.let(sa::onFrame) } }
+        sa.start(); sb.start(); pump()
+        assertEquals(1, b.stats.dropped[DropReason.UNKNOWN_SENDER])
+        regB.add(Person(alice.code, alice.publicKey, "Alicja")) // REGISTRY_UPDATE arrived
+        sb.rewant(); pump()
+        assertTrue(b.isKnown(msg.id) && got.any { it.id == msg.id })
+    }
 }

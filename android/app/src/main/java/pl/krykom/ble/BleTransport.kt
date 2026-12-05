@@ -44,6 +44,8 @@ class Neighbor(val shortHash: Int) {
     var digest = 0
     var lastSeen = 0L
     var mismatchSince = 0L
+    /** (our digest, their digest) after the last finished sync; equal again = nothing new to exchange. */
+    var settled: Pair<Int, Int>? = null
 }
 
 /**
@@ -144,6 +146,7 @@ class BleTransport(
     /** A new local message: try neighbours right away. */
     fun kick() {
         cooldown.clear()
+        neighbors.values.forEach { it.settled = null }
         updateDigest(listener.digest())
         handler.postDelayed({ neighbors.values.forEach(::maybeConnect) }, 300)
     }
@@ -240,7 +243,10 @@ class BleTransport(
     private fun maybeConnect(n: Neighbor) {
         if (!running) return
         val now = System.currentTimeMillis()
-        if (n.digest == listener.digest()) { n.mismatchSince = 0; return }
+        val mine = listener.digest()
+        if (n.digest == mine) { n.mismatchSince = 0; return }
+        // Digests can differ for good (e.g. a low-battery phone relays nothing, rejected fakes): do not reconnect every 15 s.
+        if (n.settled == (mine to n.digest)) return
         if (n.mismatchSince == 0L) n.mismatchSince = now
         if (listener.isLinkedTo(n.shortHash) || clientLinks.values.any { it.peerHash == n.shortHash }) return
         if (clientLinks.size + serverLinks.size >= MAX_LINKS) return
@@ -456,6 +462,7 @@ class BleTransport(
             if (closed) return
             closed = true
             clientLinks.remove(address)
+            if (ready) neighbors[peerHash]?.let { it.settled = listener.digest() to it.digest }
             runCatching { gatt?.disconnect() }
             runCatching { gatt?.close() }
             if (ready) listener.onLinkDown(this)

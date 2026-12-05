@@ -209,6 +209,15 @@ private fun count(st: List<StatusEntity>) = Counters(
     st.count { it.response == Templates.CANNOT_EVACUATE },
 )
 
+/** Statuses for every version of an alert (an update must not reset the counters), one per person. */
+private fun seriesStatuses(st: List<StatusEntity>, ids: Set<String>) =
+    st.filter { it.refId in ids }.groupBy { it.person }.values.map { l ->
+        l.maxBy { it.updatedAt }.copy(
+            state = l.maxOf { it.state },
+            response = l.filter { it.response > 0 }.maxByOrNull { it.updatedAt }?.response ?: 0,
+        )
+    }
+
 @Composable
 private fun CounterRow(c: Counters) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -235,8 +244,10 @@ fun AlertsTab() {
     val alerts by remember { Graph.db.dao().ownAlerts() }.collectAsState(initial = emptyList())
     val statuses by remember { Graph.db.dao().allStatuses() }.collectAsState(initial = emptyList())
     var open by remember { mutableStateOf<String?>(null) }
+    val idsBySeries = alerts.groupBy { it.series }.mapValues { (_, l) -> l.map { it.id }.toSet() }
+    fun idsOf(a: MessageEntity) = idsBySeries[a.series] ?: setOf(a.id)
     val current = open?.let { id -> alerts.firstOrNull { it.id == id } }
-    if (current != null) { AlertDetail(current) { open = null }; return }
+    if (current != null) { AlertDetail(current, seriesStatuses(statuses, idsOf(current))) { open = null }; return }
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenTitle("Komunikaty") }
@@ -250,17 +261,16 @@ fun AlertsTab() {
                 }
                 Text(a.text, fontSize = 18.sp, color = K.text)
                 Text(timeAgo(a.createdAt) + if (a.radiusM > 0) " · obszar ${a.radiusM} m" else " · cały obszar", color = K.muted, fontSize = 14.sp)
-                CounterRow(count(statuses.filter { it.refId == a.id }))
+                CounterRow(count(seriesStatuses(statuses, idsOf(a))))
             }
         }
     }
 }
 
 @Composable
-private fun AlertDetail(a: MessageEntity, onBack: () -> Unit) {
+private fun AlertDetail(a: MessageEntity, statuses: List<StatusEntity>, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val ctx = LocalContext.current
-    val statuses by remember(a.id) { Graph.db.dao().statusesFor(a.id) }.collectAsState(initial = emptyList())
     val persons by remember { Graph.db.dao().persons() }.collectAsState(initial = emptyList())
     val seen by remember { Graph.db.dao().lastSeen() }.collectAsState(initial = emptyList())
     var editing by remember { mutableStateOf(false) }
