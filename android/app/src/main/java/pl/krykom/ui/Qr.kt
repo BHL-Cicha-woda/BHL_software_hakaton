@@ -41,6 +41,7 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import pl.krykom.proto.Codes
 import java.util.concurrent.Executors
@@ -63,7 +64,9 @@ object QrPayload {
 }
 
 fun qrBitmap(text: String, size: Int = 512): Bitmap {
-    val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
+    // UTF-8 (with ECI) so Polish letters in the name survive the scan; zxing defaults to ISO-8859-1.
+    val hints = mapOf(EncodeHintType.CHARACTER_SET to "UTF-8", EncodeHintType.MARGIN to 1)
+    val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints)
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
     for (x in 0 until size) for (y in 0 until size) bmp.setPixel(x, y, if (m[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
     return bmp
