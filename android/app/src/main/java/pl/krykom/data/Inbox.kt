@@ -65,6 +65,7 @@ class Inbox(
         when (m.type) {
             MsgType.TEXT -> base(m, own).copy(text = String(m.payload, Charsets.UTF_8))
             MsgType.SOS -> SosPayload.decode(m.payload).let { base(m, own, unknown).copy(template = it.template, text = it.note) }
+            MsgType.OFFER -> pl.krykom.proto.OfferPayload.decode(m.payload).let { base(m, own, unknown).copy(template = it.resources, text = it.note) }
             MsgType.ALERT -> AlertPayload.decode(m.payload).let {
                 base(m, own).copy(text = it.text, template = it.template, level = it.level, series = it.series, version = it.version)
             }
@@ -105,6 +106,7 @@ class Inbox(
                     autoStatus(m, StatusState.DELIVERED, registry.staffCode)
                 }
             }
+            MsgType.OFFER -> decodeToEntity(m, false, unknown)?.let { dao.insertMessage(it) }
             MsgType.ALERT_CANCEL -> {
                 val ref = m.payload.copyOf(16).toHex()
                 val target = dao.message(ref) ?: return

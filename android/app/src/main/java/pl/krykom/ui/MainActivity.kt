@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -62,6 +63,7 @@ import pl.krykom.ui.resident.AlertScreen
 import pl.krykom.ui.resident.ChatList
 import pl.krykom.ui.resident.Conversation
 import pl.krykom.ui.resident.RegistrationScreen
+import pl.krykom.ui.resident.OffersScreen
 import pl.krykom.ui.resident.ReportForOther
 import pl.krykom.ui.resident.ResidentHome
 import pl.krykom.ui.resident.StatusStrip
@@ -159,21 +161,22 @@ private fun ResidentMain() {
     var overlay by remember { mutableStateOf(Overlay.NONE) }
     var chatPeer by remember { mutableStateOf<Long?>(null) }
     if (OverlayHost(overlay) { overlay = it }) return
-    val tabs = listOf(Tab("Start", Icons.Default.Home), Tab("Czat", Icons.AutoMirrored.Filled.Chat),
-        Tab("Zgłoś za kogoś", Icons.Default.PersonAdd), Tab("Ustawienia", Icons.Default.Settings))
+    val tabs = listOf(Tab("Start", Icons.Default.Home), Tab("Ogłoszenia", Icons.Default.VolunteerActivism),
+        Tab("Czat", Icons.AutoMirrored.Filled.Chat), Tab("Zgłoś", Icons.Default.PersonAdd), Tab("Ustawienia", Icons.Default.Settings))
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             when (tab) {
                 0 -> ResidentHome { Graph.alarm.show(it) }
-                1 -> chatPeer?.let { peer ->
+                1 -> OffersScreen()
+                2 -> chatPeer?.let { peer ->
                     BackHandler { chatPeer = null }
                     Conversation(peer) { chatPeer = null }
                 } ?: ChatList { chatPeer = it }
-                2 -> Column { StatusStrip(); ReportForOther() }
-                3 -> SettingsScreen { overlay = Overlay.DIAGNOSTICS }
+                3 -> Column { StatusStrip(); ReportForOther() }
+                4 -> SettingsScreen { overlay = Overlay.DIAGNOSTICS }
             }
         }
-        BottomBar(tabs, tab) { tab = it; if (it != 1) chatPeer = null }
+        BottomBar(tabs, tab) { tab = it; if (it != 2) chatPeer = null }
     }
 }
 

@@ -106,3 +106,33 @@ object SimplePayloads {
     fun revokedCode(p: ByteArray): Long = ByteBuffer.wrap(p).long
     fun cancel(refId: ByteArray): ByteArray = refId.copyOf(16)
 }
+
+/** Resources a resident can share (bit flags, so one offer can list several). */
+object Resources {
+    const val WATER = 1
+    const val FOOD = 2
+    const val POWER = 4
+    const val MEDS = 8
+    const val SHELTER = 16
+    const val TRANSPORT = 32
+
+    val all = listOf(WATER, FOOD, POWER, MEDS, SHELTER, TRANSPORT)
+
+    fun label(r: Int) = when (r) {
+        WATER -> "Woda"; FOOD -> "Jedzenie"; POWER -> "Prąd / ładowanie"; MEDS -> "Leki / apteczka"
+        SHELTER -> "Nocleg / schronienie"; TRANSPORT -> "Transport"; else -> "?"
+    }
+
+    fun list(mask: Int) = all.filter { mask and it != 0 }
+}
+
+/** OFFER: resource flags + optional note (e.g. "20 l wody, klatka B"). Coordinates travel in the header. */
+data class OfferPayload(val resources: Int, val note: String = "") {
+    fun encode(): ByteArray = byteArrayOf(resources.toByte()) + utf8Limited(note, MeshMessage.MAX_PAYLOAD - 1)
+    companion object {
+        fun decode(p: ByteArray): OfferPayload {
+            val b = ByteBuffer.wrap(p)
+            return OfferPayload(b.get().toInt() and 0xFF, b.restString())
+        }
+    }
+}

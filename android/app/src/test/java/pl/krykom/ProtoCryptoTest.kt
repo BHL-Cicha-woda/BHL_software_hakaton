@@ -16,6 +16,8 @@ import pl.krykom.proto.AlertPayload
 import pl.krykom.proto.Codes
 import pl.krykom.proto.MeshMessage
 import pl.krykom.proto.MsgType
+import pl.krykom.proto.OfferPayload
+import pl.krykom.proto.Resources
 import pl.krykom.proto.Priority
 import pl.krykom.proto.RegistryUpdatePayload
 import pl.krykom.proto.StatusPayload
@@ -79,6 +81,20 @@ class ProtoCryptoTest {
         assertEquals(r.code, r2.code); assertArrayEquals(r.publicKey, r2.publicKey); assertEquals("Jan Kowalski", r2.name)
         val noKey = RegistryUpdatePayload.decode(RegistryUpdatePayload(signer.code, 1, null, "X").encode())
         assertNull(noKey.publicKey)
+    }
+
+    @Test fun offerCarriesResourcesNoteAndPosition() {
+        val me = SoftwareSigner(EcKeys.generate())
+        val long = "Mam 20 l wody i powerbanki, klatka B, 3 piętro – pukać głośno. ".repeat(4)
+        val msg = MessageFactory().build(me, MsgType.OFFER, Priority.NORMAL,
+            OfferPayload(Resources.WATER or Resources.POWER, long).encode(), lat = 52_229_676, lon = 21_012_229)
+        assertTrue(msg.encode().size <= MeshMessage.MAX_SIZE)
+        val back = MeshMessage.decode(msg.encode())
+        assertTrue(EcKeys.verifyMessage(me.publicKey, back))
+        val p = OfferPayload.decode(back.payload)
+        assertEquals(listOf(Resources.WATER, Resources.POWER), Resources.list(p.resources))
+        assertTrue(long.startsWith(p.note) && p.note.isNotEmpty())
+        assertEquals(52_229_676, back.lat); assertEquals(21_012_229, back.lon)
     }
 
     @Test fun staffKeyFileEncryptDecrypt() {

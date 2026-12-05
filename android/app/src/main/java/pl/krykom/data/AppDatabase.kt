@@ -39,6 +39,9 @@ interface KryDao {
             "ORDER BY handled ASC, priority ASC, createdAt DESC LIMIT 200"
     )
     fun toReact(): Flow<List<MessageEntity>>
+    /** Live resource offers (type 9 OFFER); template column holds the resource flags. */
+    @Query("SELECT * FROM messages WHERE type = 9 AND expiresAt > :now AND unknownSender = 0 ORDER BY createdAt DESC LIMIT 200")
+    fun offers(now: Long): Flow<List<MessageEntity>>
     @Query("SELECT * FROM messages WHERE type = 2 ORDER BY createdAt DESC LIMIT 300") fun allReports(): Flow<List<MessageEntity>>
     @Query(
         "SELECT * FROM messages WHERE type = 1 AND ((sender = :me AND recipient = :peer) OR (sender = :peer AND recipient = :me)) " +

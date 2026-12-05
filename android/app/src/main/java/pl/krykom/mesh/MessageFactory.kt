@@ -12,6 +12,7 @@ object Ttl {
     const val HELLO = 24 * HOUR
     const val REGISTRY = 30 * 24 * HOUR
     const val ALERT_DEFAULT = 6 * HOUR
+    const val OFFER = 12 * HOUR
 }
 
 /** Builds and signs messages created on this phone. */
@@ -46,6 +47,7 @@ class MessageFactory(private val clock: () -> Long = System::currentTimeMillis) 
             MsgType.HELLO -> Ttl.HELLO
             MsgType.REGISTRY_UPDATE, MsgType.REVOKE -> Ttl.REGISTRY
             MsgType.ALERT, MsgType.ALERT_CANCEL -> Ttl.ALERT_DEFAULT
+            MsgType.OFFER -> Ttl.OFFER
             else -> Ttl.TEXT
         }
     }

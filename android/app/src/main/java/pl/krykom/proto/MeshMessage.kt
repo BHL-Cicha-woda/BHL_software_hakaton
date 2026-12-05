@@ -14,6 +14,8 @@ object MsgType {
     const val STATUS_BATCH = 6
     const val REGISTRY_UPDATE = 7
     const val REVOKE = 8
+    /** Resident announcement: "I can share water/food/power…", with the sender's position in the header. */
+    const val OFFER = 9
 
     /** Types that must carry a valid staff signature. */
     val STAFF_ONLY = setOf(ALERT, ALERT_CANCEL, REGISTRY_UPDATE, REVOKE)
