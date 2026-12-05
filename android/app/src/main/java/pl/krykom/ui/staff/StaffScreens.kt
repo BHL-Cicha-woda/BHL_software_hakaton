@@ -69,6 +69,9 @@ import pl.krykom.ui.SectionTitle
 import pl.krykom.ui.distanceText
 import pl.krykom.ui.highlighted
 import pl.krykom.ui.timeAgo
+import pl.krykom.ui.resident.OfferCard
+import pl.krykom.ui.resident.resourceColor
+import pl.krykom.proto.Resources
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -341,6 +344,10 @@ fun MapTab() {
     val statuses by remember { Graph.db.dao().allStatuses() }.collectAsState(initial = emptyList())
     val reports by remember { Graph.db.dao().allReports() }.collectAsState(initial = emptyList())
     val alerts by remember { Graph.db.dao().ownAlerts() }.collectAsState(initial = emptyList())
+    val nowSec = System.currentTimeMillis() / 1000
+    val offers by remember { Graph.db.dao().offers(nowSec) }.collectAsState(initial = emptyList())
+    val liveOffers = offers.filter { it.expiresAt > nowSec }
+    val placedOffers = liveOffers.filter { it.lat != 0 || it.lon != 0 }
 
     // Latest known response per person: from reports (SOS/templates) and alert replies.
     val latestResponse = HashMap<Long, Pair<Int, Long>>()
@@ -358,7 +365,8 @@ fun MapTab() {
         val dy = ((lat - cLat) / 1e6 * 110_540).toFloat()
         return dx to dy
     }
-    val maxR = max(200f, pins.maxOfOrNull { val (x, y) = xy(it.lat, it.lon); sqrt(x * x + y * y) } ?: 0f) * 1.15f
+    val maxR = max(200f, (pins.map { it.lat to it.lon } + placedOffers.map { it.lat to it.lon })
+        .maxOfOrNull { (la, lo) -> val (x, y) = xy(la, lo); sqrt(x * x + y * y) } ?: 0f) * 1.15f
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { ScreenTitle("Mapa (offline)") }
@@ -377,11 +385,21 @@ fun MapTab() {
                     drawCircle(Color.White, 15f, o)
                     drawCircle(responseColor(p.response), 11f, o)
                 }
+                placedOffers.forEach { o ->
+                    val (x, y) = xy(o.lat, o.lon)
+                    val tl = Offset(c.x + x * scale - 13f, c.y - y * scale - 13f)
+                    drawRect(Color.White, tl, androidx.compose.ui.geometry.Size(26f, 26f))
+                    drawRect(resourceColor(Resources.list(o.template).firstOrNull() ?: 0), Offset(tl.x + 4f, tl.y + 4f), androidx.compose.ui.geometry.Size(18f, 18f))
+                }
                 if (hasMe) { drawCircle(Color.White, 12f, c); drawCircle(K.blue, 8f, c) }
             }
         }
-        item { Text("Pierścienie co ${distanceText(maxR / 3)}. Niebieski = Ty. Zielony = bezpieczny, czerwony = pomoc, żółty = leki, szary = brak odpowiedzi.", color = K.muted, fontSize = 13.sp) }
-        item { SectionTitle("Wg odległości") }
+        item { Text("Pierścienie co ${distanceText(maxR / 3)}. Niebieski = Ty. Zielony = bezpieczny, czerwony = pomoc, żółty = leki, szary = brak odpowiedzi. Kwadrat = ogłoszenie z zasobami.", color = K.muted, fontSize = 13.sp) }
+        item { SectionTitle("Zasoby od mieszkańców (${liveOffers.size})") }
+        if (liveOffers.isEmpty()) item { Centered("Nikt jeszcze nie zgłosił wody, jedzenia ani prądu do podzielenia się") }
+        val offersSorted = liveOffers.sortedBy { distanceFromMe(it.lat, it.lon) ?: Float.MAX_VALUE }
+        items(offersSorted, key = { "o" + it.id }) { o -> OfferCard(o, mine = false, distanceM = distanceFromMe(o.lat, o.lon)) }
+        item { SectionTitle("Osoby wg odległości") }
         val sorted = pins.sortedBy { distanceFromMe(it.lat, it.lon) ?: Float.MAX_VALUE }
         if (sorted.isEmpty()) item { Centered("Brak pozycji – pojawią się z SOS i odpowiedziami") }
         items(sorted, key = { it.code }) { p ->

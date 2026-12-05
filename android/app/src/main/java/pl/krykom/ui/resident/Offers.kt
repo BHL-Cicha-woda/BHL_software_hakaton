@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.BatteryChargingFull
@@ -63,7 +64,7 @@ import pl.krykom.ui.ScreenTitle
 import pl.krykom.ui.SectionTitle
 import pl.krykom.ui.timeAgo
 
-private fun resourceIcon(r: Int): ImageVector = when (r) {
+fun resourceIcon(r: Int): ImageVector = when (r) {
     Resources.WATER -> Icons.Default.WaterDrop
     Resources.FOOD -> Icons.Default.Restaurant
     Resources.POWER -> Icons.Default.BatteryChargingFull
@@ -72,7 +73,7 @@ private fun resourceIcon(r: Int): ImageVector = when (r) {
     else -> Icons.Default.DirectionsCar
 }
 
-private fun resourceColor(r: Int): Color = when (r) {
+fun resourceColor(r: Int): Color = when (r) {
     Resources.WATER -> K.blue
     Resources.FOOD -> K.amber
     Resources.POWER -> K.green
@@ -82,12 +83,12 @@ private fun resourceColor(r: Int): Color = when (r) {
 }
 
 /** Always in kilometres, as residents asked: "0,4 km", "2,7 km". */
-private fun km(m: Float) = "%.1f km".format(m / 1000f)
+fun km(m: Float) = "%.1f km".format(m / 1000f)
 
 /** "Who nearby can share water, food, power…" – posting and browsing resident offers. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OffersScreen() {
+fun OffersScreen(onChat: (Long) -> Unit) {
     Graph.prefs.changes.collectAsState().value
     // Refresh once a minute so expired offers disappear and "x min temu" stays honest.
     var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
@@ -127,13 +128,13 @@ fun OffersScreen() {
             if (!hasMe) Text("Brak Twojej lokalizacji – odległości pojawią się po złapaniu GPS.", color = K.amber, fontSize = 14.sp)
         }
         if (sorted.isEmpty()) item { Centered("Brak ogłoszeń w okolicy") }
-        items(sorted, key = { it.id }) { o -> OfferCard(o, mine = o.sender == me, distanceM = dist(o)) }
+        items(sorted, key = { it.id }) { o -> OfferCard(o, mine = o.sender == me, distanceM = dist(o), onChat = onChat) }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OfferCard(o: MessageEntity, mine: Boolean, distanceM: Float?) {
+fun OfferCard(o: MessageEntity, mine: Boolean, distanceM: Float?, onChat: ((Long) -> Unit)? = null) {
     val list = Resources.list(o.template)
     Card(border = resourceColor(list.firstOrNull() ?: 0)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -156,6 +157,8 @@ private fun OfferCard(o: MessageEntity, mine: Boolean, distanceM: Float?) {
         }
         if (o.text.isNotBlank()) Text(o.text, fontSize = 17.sp, color = K.text)
         if (o.lat != 0 || o.lon != 0) Text("📍 %.5f, %.5f".format(o.lat / 1e6, o.lon / 1e6), color = K.muted, fontSize = 13.sp)
+        else Text("Autor nie miał lokalizacji – umówcie się przez czat", color = K.amber, fontSize = 14.sp)
+        if (!mine && onChat != null) BigButton("Napisz do ${Graph.inbox.nameOf(o.sender)}", K.surface2, icon = Icons.AutoMirrored.Filled.Chat, fontSize = 17) { onChat(o.sender) }
     }
 }
 
@@ -186,7 +189,8 @@ private fun OfferForm(onDone: () -> Unit) {
             note, { if (it.toByteArray().size <= max) note = it }, modifier = Modifier.fillMaxWidth(),
             label = { Text("Szczegóły (opcjonalnie), np. 20 l wody, klatka B") }, maxLines = 3,
         )
-        Text("Do ogłoszenia dołączymy Twoją lokalizację, żeby inni widzieli odległość. Ważne 12 h.", color = K.muted, fontSize = 13.sp)
+        Text(if (Graph.location.e6().let { it.first != 0 || it.second != 0 }) "Dołączymy Twoją lokalizację, żeby inni widzieli odległość. Ważne 12 h."
+            else "Brak GPS – wyślemy bez lokalizacji, chętni napiszą do Ciebie na czacie. Ważne 12 h.", color = K.muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) {
                 BigButton("Anuluj", K.surface2, icon = Icons.Default.Close, fontSize = 17) { onDone() }

@@ -167,7 +167,7 @@ private fun ResidentMain() {
         Box(Modifier.weight(1f)) {
             when (tab) {
                 0 -> ResidentHome { Graph.alarm.show(it) }
-                1 -> OffersScreen()
+                1 -> OffersScreen { peer -> chatPeer = peer; tab = 2 }
                 2 -> chatPeer?.let { peer ->
                     BackHandler { chatPeer = null }
                     Conversation(peer) { chatPeer = null }

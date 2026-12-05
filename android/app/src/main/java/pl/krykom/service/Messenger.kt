@@ -79,13 +79,12 @@ class Messenger(
         send(factory.build(me, MsgType.STATUS, Priority.STATUS, payload, recipient, lat = lat, lon = lon), showInUi = false)
     }
 
-    /** Announcement that this person can share resources; always carries the current position. */
+    /** Announcement that this person can share resources; carries the current position when known. */
     fun sendOffer(resources: Int, note: String): String? {
         val me = personal() ?: return "Brak kodu osobistego"
         if (resources == 0) return "Wybierz, czym możesz się podzielić"
         lowBatteryBlock()?.let { return it }
-        val (lat, lon) = location.e6()
-        if (lat == 0 && lon == 0) return "Brak lokalizacji – włącz GPS i spróbuj ponownie"
+        val (lat, lon) = location.e6() // (0, 0) = no fix: still sent, people arrange details in chat
         send(factory.build(me, MsgType.OFFER, Priority.NORMAL, pl.krykom.proto.OfferPayload(resources, note.trim()).encode(), lat = lat, lon = lon))
         return null
     }

@@ -154,7 +154,7 @@ Ochrona przed nadużyciem typu „każdy pisze ‘pomocy’, żeby być pierwszy
 3. **Czat:** kanał „Okolica” + kontakty z bazy kodów; status wiadomości ⏳ w drodze / ✓ przekazano / ✓✓ dostarczono.
 4. **Komunikat służb:** pełny ekran w kolorze poziomu, „✓ Zweryfikowany komunikat służb”, 3 duże odpowiedzi, opcjonalne „adres / piętro”.
 5. **Zgłoś za kogoś:** imię + szablon + adres.
-   **Ogłoszenia (pomoc sąsiedzka):** „mam wodę / jedzenie / prąd / leki / nocleg / transport do podzielenia się” + opis. Ogłoszenie zawiera współrzędne autora; u innych lista jest posortowana od najbliższych, z odległością w km. Ważne 12 h. Telefon w trybie oszczędzania baterii nie publikuje ani nie pokazuje ogłoszeń (i ich nie przekazuje).
+   **Ogłoszenia (pomoc sąsiedzka):** „mam wodę / jedzenie / prąd / leki / nocleg / transport do podzielenia się” + opis. Ogłoszenie zawiera współrzędne autora (gdy telefon zna pozycję; bez GPS wysyła się bez nich); u innych lista jest posortowana od najbliższych, z odległością w km i przyciskiem „Napisz” do autora. Sztab widzi ogłoszenia na mapie (kwadraty) i w liście „Zasoby od mieszkańców”. Ważne 12 h. Telefon w trybie oszczędzania baterii nie publikuje ani nie pokazuje ogłoszeń (i ich nie przekazuje).
 6. **Tryb krytyczny:** czarny ekran, tylko SOS i komunikaty służb.
 7. **Ustawienia:** tryb kryzysowy, próg baterii, język szablonów (PL/EN/UK), tryb Sztab (plik klucza + PIN), diagnostyka.
 
