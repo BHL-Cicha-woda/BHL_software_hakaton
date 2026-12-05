@@ -42,6 +42,10 @@ class Prefs(ctx: Context) {
     var allowUnknownSos: Boolean
         get() = sp.getBoolean("unknown_sos", true)
         set(v) = edit { putBoolean("unknown_sos", v) }
+    /** Transmission limits (per sender, per neighbour, radio budget). Off only for tests/demo. */
+    var rateLimits: Boolean
+        get() = sp.getBoolean("rate_limits", true)
+        set(v) = edit { putBoolean("rate_limits", v) }
     var lang: String
         get() = sp.getString("lang", "pl") ?: "pl"
         set(v) = edit { putString("lang", v) }

@@ -62,6 +62,8 @@ class Router(
     /** false when the battery policy says "only SOS, do not relay others". */
     var relayEnabled: () -> Boolean = { true },
     var allowUnknownSos: () -> Boolean = { true },
+    /** false = no transmission limits at all (settings switch for testing). */
+    var rateLimits: () -> Boolean = { true },
 ) {
     private val stored = LinkedHashMap<String, Stored>()
     private val seen = object : LinkedHashMap<String, Boolean>(1024, 0.75f, true) {
@@ -109,7 +111,7 @@ class Router(
         val msg = try { MeshMessage.decode(raw) } catch (e: ProtoException) { return drop(DropReason.MALFORMED, "?") }
         val id = msg.id
         if (seen.containsKey(id)) return drop(DropReason.DUPLICATE, id, remember = false)
-        if (!limiter.tryAcquire("n:$neighbor", 60, 60_000, clock())) return drop(DropReason.RATE_NEIGHBOR, id, remember = false)
+        if (rateLimits() && !limiter.tryAcquire("n:$neighbor", 60, 60_000, clock())) return drop(DropReason.RATE_NEIGHBOR, id, remember = false)
         if (msg.expiresAt < nowSec()) return drop(DropReason.EXPIRED, id)
         if (msg.hops > msg.maxHops) return drop(DropReason.TOO_MANY_HOPS, id)
 
@@ -123,7 +125,7 @@ class Router(
             else -> return drop(v, id)
         }
 
-        if (msg.sender != registry.staffCode && !senderWithinLimits(msg)) return drop(DropReason.RATE_SENDER, id)
+        if (rateLimits() && msg.sender != registry.staffCode && !senderWithinLimits(msg)) return drop(DropReason.RATE_SENDER, id)
 
         val s = Stored(msg, own = false, unknownSender = unknown)
         seen[id] = true
@@ -209,7 +211,7 @@ class Router(
             .sortedWith(compareBy({ it.msg.priority }, { it.msg.createdAt }))
             .mapNotNull { s ->
                 if (s.own) s.id to s.msg.encode()
-                else if (limiter.tryAcquire("radio", 30, 60_000, clock())) {
+                else if (!rateLimits() || limiter.tryAcquire("radio", 30, 60_000, clock())) {
                     stats.forwarded++
                     s.id to s.msg.copy(hops = s.msg.hops + 1).encode()
                 } else null

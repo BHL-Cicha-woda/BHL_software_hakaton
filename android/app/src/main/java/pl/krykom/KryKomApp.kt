@@ -60,7 +60,7 @@ object Graph {
         registry = Registry(RoomRegistryStore(dao), staffPub)
         power = PowerPolicy(app, prefs)
         router = Router(registry, RoomRelayStore(dao),
-            relayEnabled = { power.isRelay() }, allowUnknownSos = { prefs.allowUnknownSos })
+            relayEnabled = { power.isRelay() }, allowUnknownSos = { prefs.allowUnknownSos }, rateLimits = { prefs.rateLimits })
         keywords = KeywordDetector(app.assets.open("keywords.txt").bufferedReader().readText())
         alarm = AlarmController(app).also { it.createChannels() }
         location = LocationHelper(app)

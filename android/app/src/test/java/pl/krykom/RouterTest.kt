@@ -118,6 +118,15 @@ class RouterTest {
         assertTrue(r.receive(factory.build(alice, MsgType.SOS, Priority.SOS, SosPayload(0).encode()).encode(), "n9") is Router.Result.Accepted)
     }
 
+    @Test fun rateLimitsCanBeSwitchedOff() {
+        val r = node(alice)
+        r.rateLimits = { false }
+        val results = (1..10).map {
+            r.receive(factory.build(alice, MsgType.SOS, Priority.SOS, SosPayload(0).encode()).encode(), "n1")
+        }
+        assertTrue(results.all { it is Router.Result.Accepted })
+    }
+
     @Test fun lowBatteryRelaysOnlyOwnMessages() {
         val r = node(alice, bob)
         r.receive(text(alice).encode(), "n1")

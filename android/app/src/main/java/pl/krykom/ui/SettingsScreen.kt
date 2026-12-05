@@ -140,6 +140,8 @@ fun SettingsScreen(onDiagnostics: () -> Unit) {
 
         Card {
             SwitchRow("SOS od nieznanych kodów", "Przekazuj SOS od niezarejestrowanych (widzi je tylko Sztab)", p.allowUnknownSos) { p.allowUnknownSos = it }
+            SwitchRow("Limity transmisji", "Np. 3 SOS / 10 min na osobę, 30 przekazań / min. Wyłącz tylko do testów", p.rateLimits) { p.rateLimits = it }
+            if (!p.rateLimits) Text("Limity wyłączone – telefon przekazuje wszystko bez ograniczeń", color = K.amber, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text("Język szablonów", fontSize = 17.sp, color = K.text)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("pl" to "PL", "en" to "EN", "uk" to "UK").forEach { (code, label) ->
