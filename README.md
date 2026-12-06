@@ -4,6 +4,33 @@
 
 Projekt na hackathon BEST „Cyfrowa Tarcza: Systemy Odporne na Kryzys”. Dokumentacja techniczna projektu.
 
+## Pobierz aplikację (Android)
+
+<img src="docs/apk-qr.jpg" alt="Kod QR do pobrania pliku APK KryKom" width="220">
+
+Zeskanuj kod aparatem telefonu z Androidem (8.0 lub nowszym), żeby pobrać plik instalacyjny **APK**.
+
+### Instalacja
+
+1. **Zeskanuj kod QR** aparatem (albo aplikacją do QR) i otwórz link. Pobierz plik `.apk`. Jeśli przeglądarka ostrzega, że plik może być szkodliwy, wybierz „Pobierz mimo to”.
+2. **Otwórz pobrany plik:** stuknij powiadomienie „Pobrano” albo znajdź plik w aplikacji **Pliki → Pobrane**.
+3. **Zezwól na instalację z nieznanych źródeł**, jeśli telefon o to zapyta: stuknij **Ustawienia** w okienku i włącz „Zezwalaj z tego źródła” dla przeglądarki lub aplikacji Pliki, potem wróć.
+4. Stuknij **Zainstaluj**. Jeśli Google Play Protect pokaże ostrzeżenie o nieznanej aplikacji, wybierz **Więcej szczegółów → Zainstaluj mimo to**. Aplikacja nie pochodzi ze Sklepu Play, dlatego pojawia się to ostrzeżenie.
+5. **Otwórz KryKom** i przy pierwszym uruchomieniu **zezwól na wszystkie uprawnienia**, bo bez nich sieć i alarm nie działają:
+   - **Urządzenia w pobliżu** (Bluetooth): wymiana wiadomości z innymi telefonami;
+   - **Lokalizacja** („Podczas używania aplikacji”, dokładna): pozycja w SOS i odległości;
+   - **Powiadomienia**: alarmy i wiadomości;
+   - **Aparat**: tylko do skanowania kodów QR przy rejestracji (w trybie Sztab).
+6. **Zarejestruj się:** wpisz imię i telefon. Aplikacja utworzy Twój osobisty kod i kod QR.
+7. W **Ustawieniach** aplikacji stuknij przyciski uprawnień **„Alarm pełnoekranowy”** (Android 14+) i **„Nie przeszkadzać”**, żeby alarm służb działał też na zablokowanym i wyciszonym telefonie.
+8. Włącz **Bluetooth**. Internet i karta SIM nie są potrzebne; aplikacja działa także w trybie samolotowym z włączonym Bluetoothem.
+
+**Telefony Xiaomi / Redmi / POCO:** Ustawienia → Aplikacje → KryKom → **Inne uprawnienia**: włącz „Wyświetlaj na ekranie blokady” i „Wyświetlaj wyskakujące okna podczas działania w tle”. Warto też w **Oszczędzanie baterii** ustawić „Bez ograniczeń”, żeby system nie wyłączał sieci w tle.
+
+**Aktualizacja:** pobierz nowy plik APK tym samym kodem i zainstaluj go na istniejącej aplikacji. Dane i osobisty kod zostają.
+
+**Dla programistów:** budowanie ze źródeł i instalacja przez `adb` są opisane w rozdziale [14](#14-budowanie-uruchomienie-i-testy).
+
 ## Spis treści
 
 1. [Opis projektu](#1-opis-projektu): cel, problem, zasada działania
