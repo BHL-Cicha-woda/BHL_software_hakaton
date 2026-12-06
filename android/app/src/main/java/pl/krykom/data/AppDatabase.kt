@@ -45,6 +45,9 @@ interface KryDao {
     /** Withdraw offers whose author sent an OFFER_CANCEL (type 10, text = offer id); also works when the cancel arrived first. */
     @Query("UPDATE messages SET cancelled = 1 WHERE type = 9 AND id IN (SELECT c.text FROM messages c WHERE c.type = 10 AND c.sender = messages.sender)")
     fun applyOfferCancels()
+    /** Resident: latest unacknowledged "help is on the way" (STATUS entity, template = HELP_COMING). */
+    @Query("SELECT * FROM messages WHERE type = 5 AND template = 4 AND recipient = :me AND read = 0 AND createdAt > :since ORDER BY createdAt DESC LIMIT 1")
+    fun helpComing(me: Long, since: Long): Flow<MessageEntity?>
     @Query("SELECT * FROM messages WHERE type = 2 ORDER BY createdAt DESC LIMIT 300") fun allReports(): Flow<List<MessageEntity>>
     @Query(
         "SELECT * FROM messages WHERE type = 1 AND ((sender = :me AND recipient = :peer) OR (sender = :peer AND recipient = :me)) " +

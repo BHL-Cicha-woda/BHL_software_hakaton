@@ -7,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
-import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
@@ -42,7 +40,12 @@ class AlarmController(private val ctx: Context) {
     /** Id of the alert currently shown full-screen (null = none). */
     val active: StateFlow<String?> = _active
 
-    private var player: MediaPlayer? = null
+    private val _ringing = MutableStateFlow(false)
+    /** True while the siren is sounding: the alert screen flashes. */
+    val ringing: StateFlow<Boolean> = _ringing
+
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val stopWarning = Runnable { stopSound() }
     private var savedAlarmVolume: Int? = null
     private val audio = ctx.getSystemService(AudioManager::class.java)
     private val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= 31)
@@ -53,6 +56,8 @@ class AlarmController(private val ctx: Context) {
         .setUsage(AudioAttributes.USAGE_ALARM)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
+
+    private val siren = Siren(alarmAttrs)
 
     fun createChannels() {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -101,7 +106,8 @@ class AlarmController(private val ctx: Context) {
             }
             AlertLevel.WARNING -> {
                 _active.value = alertId
-                beep(1500)
+                startAlarmSound()
+                main.postDelayed(stopWarning, 5_000) // warning: one short siren burst
                 vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 300, 600), -1), alarmAttrs)
                 notify(alertId.hashCode(), NotificationCompat.Builder(ctx, CH_WARNING)
                     .setSmallIcon(R.drawable.ic_stat).setContentTitle("OSTRZEŻENIE: $title").setContentText(text)
@@ -121,20 +127,8 @@ class AlarmController(private val ctx: Context) {
             savedAlarmVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
             audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
         } catch (_: Exception) {}
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        player = try {
-            MediaPlayer().apply {
-                setAudioAttributes(alarmAttrs)
-                setDataSource(ctx, uri)
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (e: Exception) {
-            beep(4000)
-            null
-        }
+        try { siren.start() } catch (e: Exception) { beep(4000) }
+        _ringing.value = true
     }
 
     private fun beep(ms: Int) {
@@ -142,12 +136,12 @@ class AlarmController(private val ctx: Context) {
     }
 
     private fun stopSound() {
-        player?.runCatching { stop(); release() }
-        player = null
+        main.removeCallbacks(stopWarning)
+        siren.stop()
+        _ringing.value = false
         savedAlarmVolume?.let { runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, it, 0) } }
         savedAlarmVolume = null
     }
-
     /** "Rozumiem" or a reply: stop sound, vibration and the ongoing notification. */
     fun dismiss() {
         stopSound()
@@ -167,6 +161,15 @@ class AlarmController(private val ctx: Context) {
         vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300), -1))
         notify(title.hashCode() xor text.hashCode(), NotificationCompat.Builder(ctx, CH_STAFF)
             .setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(text)
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(openIntent(null)).setAutoCancel(true))
+    }
+
+    /** Resident: staff confirmed that help is on the way for their SOS. */
+    fun helpComing(text: String) {
+        vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 400), -1), alarmAttrs)
+        notify("help".hashCode(), NotificationCompat.Builder(ctx, CH_WARNING)
+            .setSmallIcon(R.drawable.ic_stat).setContentTitle("Pomoc jest w drodze")
+            .setContentText(text.ifBlank { "Służby przyjęły Twoje zgłoszenie" })
             .setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(openIntent(null)).setAutoCancel(true))
     }
 

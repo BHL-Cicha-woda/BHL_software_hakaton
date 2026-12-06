@@ -27,9 +27,12 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -110,6 +113,25 @@ fun ToReactTab() {
 
 @Composable
 private fun ReportCard(m: MessageEntity) {
+    val ctx = LocalContext.current
+    var helpDialog by remember { mutableStateOf(false) }
+    var helpNote by remember { mutableStateOf("") }
+    if (helpDialog) AlertDialog(
+        onDismissRequest = { helpDialog = false },
+        title = { Text("Powiadomić, że pomoc jedzie?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${if (m.unknownSender) "Nadawca" else Graph.inbox.nameOf(m.sender)} dostanie powiadomienie na telefonie.")
+                OutlinedTextField(helpNote, { helpNote = it }, label = { Text("Np. karetka, ok. 15 min") }, singleLine = true)
+            }
+        },
+        confirmButton = { TextButton({
+            helpDialog = false
+            Toast.makeText(ctx, Graph.messenger.sendHelpComing(m, helpNote) ?: "Wysłano: pomoc jedzie", Toast.LENGTH_LONG).show()
+        }) { Text("Wyślij", fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton({ helpDialog = false }) { Text("Anuluj") } },
+        containerColor = K.surface2,
+    )
     val trust = when {
         m.unknownSender -> Trust.UNKNOWN
         else -> Graph.registry.get(m.sender)?.trust ?: Trust.UNKNOWN
@@ -131,6 +153,8 @@ private fun ReportCard(m: MessageEntity) {
             if (m.lat != 0) "%.5f, %.5f".format(m.lat / 1e6, m.lon / 1e6) else "brak lokalizacji",
             "przeskoki: ${m.hops}",
         ).joinToString(" · "), color = K.muted, fontSize = 14.sp)
+        if (m.response == StatusState.HELP_COMING) Chip("Pomoc w drodze – powiadomiono", K.blue, Icons.Default.LocalShipping)
+        else BigButton("Pomoc jedzie", K.blue, textColor = Color.Black, icon = Icons.Default.LocalShipping, sub = "powiadom zgłaszającego") { helpDialog = true }
         if (m.handled) Chip("Przyjęte", K.green, Icons.Default.CheckCircle)
         else BigButton("Przyjęte", K.green, icon = Icons.Default.CheckCircle) { Graph.db.dao().markHandled(m.id) }
     }

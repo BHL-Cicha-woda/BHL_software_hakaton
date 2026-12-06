@@ -45,9 +45,9 @@ import pl.krykom.proto.AlertLevel
 object K {
     // Pure black background: OLED pixels are off, which saves battery during a long outage.
     val bg = Color.Black
-    val surface = Color(0xFF0E0E0E)
-    val surface2 = Color(0xFF1B1B1B)
-    val outline = Color(0xFF2C2C2C)
+    val surface = Color(0xFF070707)
+    val surface2 = Color(0xFF141414)
+    val outline = Color(0xFF2A2A2A)
     val text = Color(0xFFF5F7FA)
     val muted = Color(0xFFA3B1C2)
     val red = Color(0xFFE5393B)

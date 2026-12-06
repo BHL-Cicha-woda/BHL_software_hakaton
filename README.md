@@ -63,7 +63,7 @@ docs/                    format wiadomości, podział pracy
 | Mapa (Sztab) | offline „radar” rysowany na Canvas + lista wg odległości | zero kafelków i zależności |
 | QR | ZXing core (generowanie), CameraX + ML Kit Barcode (bundled, offline) | rejestracja osoby jednym skanem |
 | Praca w tle | Foreground Service `connectedDevice`, powiadomienie „Tryb kryzysowy aktywny” | Android nie zabija mesh w tle |
-| Alarm | kanał powiadomień o najwyższej ważności + `MediaPlayer` na strumieniu `USAGE_ALARM` + wibracje + `fullScreenIntent` | dzwoni przy wyciszonym telefonie |
+| Alarm | kanał powiadomień o najwyższej ważności + syrena generowana w kodzie (`AudioTrack`) na strumieniu `USAGE_ALARM` + wibracje + `fullScreenIntent` | dzwoni przy wyciszonym telefonie |
 | Lokalizacja | `LocationManager` (GPS) | działa w trybie samolotowym, bez Usług Google Play |
 
 **Dlaczego BLE:**
@@ -141,7 +141,7 @@ Ochrona przed nadużyciem typu „każdy pisze ‘pomocy’, żeby być pierwszy
 
 ## Alarm dźwiękowy
 
-- **ALARM:** pętla dźwięku alarmowego na strumieniu `USAGE_ALARM` (gra przy wyciszonym dzwonku; głośność alarmu jest na czas alarmu ustawiana na maksimum), powtarzane wibracje, **pełnoekranowe powiadomienie** (`fullScreenIntent`, działa na zablokowanym ekranie). Gra do „Rozumiem” albo do wyboru odpowiedzi.
+- **ALARM:** syrena (narastający i opadający ton 600–1450 Hz, generowany w aplikacji, więc nie zależy od dzwonków telefonu) w pętli na strumieniu `USAGE_ALARM` (gra przy wyciszonym dzwonku; głośność alarmu jest na czas alarmu ustawiana na maksimum), powtarzane wibracje, **pełnoekranowe powiadomienie** (`fullScreenIntent`, działa na zablokowanym ekranie). Ekran pokazuje się na blokadzie, z pełną jasnością, i miga (ok. 1,4 razy na sekundę) w kolorze alarmu. Gra do „Rozumiem” albo do wyboru odpowiedzi. OSTRZEŻENIE: 5 s syreny.
 - **OSTRZEŻENIE:** pojedynczy sygnał + wibracje. **INFORMACJA:** zwykłe powiadomienie.
 - Otwarcie komunikatu automatycznie wysyła status **READ**, a odebranie wysyła **DELIVERED**.
 - W trybie Sztab nowe SOS lub prośba o pomoc daje krótki sygnał i wibrację.
@@ -155,7 +155,7 @@ Ochrona przed nadużyciem typu „każdy pisze ‘pomocy’, żeby być pierwszy
 4. **Komunikat służb:** pełny ekran w kolorze poziomu, „✓ Zweryfikowany komunikat służb”, 3 duże odpowiedzi, opcjonalne „adres / piętro”.
 5. **Zgłoś za kogoś:** imię + szablon + adres.
    **Ogłoszenia (pomoc sąsiedzka):** „mam wodę / jedzenie / prąd / leki / nocleg / transport do podzielenia się” + opis. Ogłoszenie zawiera współrzędne autora (gdy telefon zna pozycję; bez GPS wysyła się bez nich); u innych lista jest posortowana od najbliższych, z odległością w km i przyciskiem „Napisz” do autora. Sztab widzi ogłoszenia na mapie (kwadraty) i w liście „Zasoby od mieszkańców”. Autor wybiera ważność (2 h – 3 dni) i może usunąć ogłoszenie wcześniej (wiadomość OFFER_CANCEL usuwa je u wszystkich). Telefon w trybie oszczędzania baterii nie publikuje ani nie pokazuje ogłoszeń (i ich nie przekazuje).
-6. **Tryb krytyczny:** czarny ekran, tylko SOS i komunikaty służb.
+6. **Pomoc w drodze:** gdy Sztab stuknie „Pomoc jedzie” przy zgłoszeniu, osoba, która wysłała SOS, dostaje powiadomienie i dużą niebieską kartę „Pomoc jest w drodze” (z notatką, np. „karetka, ok. 15 min”).
 7. **Ustawienia:** tryb kryzysowy, próg baterii, język szablonów (PL/EN/UK), tryb Sztab (plik klucza + PIN), diagnostyka.
 
 ## Tryb Sztab
@@ -229,7 +229,7 @@ Przygotowanie: na S tryb Sztab, a w zakładce Osoby skan QR telefonów A, B, C.
 | Pomysłowość (30%) | dwukierunkowy kanał sztab ⇄ mieszkańcy bez masztów; statusy zwrotne; whitelista kodów z podpisami; synchronizacja inwentarzem sterowana skrótem w advertisingu; wizja mObywatel + latarnie |
 | Offline i ograniczenia kryzysowe (20%) | zero serwerów; BLE w trybie samolotowym; polityka baterii; limity transmisji; 240 B na wiadomość; GPS bez Usług Google Play |
 | Pełny proces od zgłoszenia do reakcji (20%) | SOS / szablon → Do reakcji → „Przyjęte”; ALERT → alarm → odpowiedź → liczniki i lista osób → aktualizacja / odwołanie |
-| Design i łatwość obsługi (20%) | ciemny motyw o wysokim kontraście, przyciski ≥ 64 dp, 1 dotknięcie dla kluczowych akcji, kolor zawsze z ikoną i tekstem, tryb krytyczny, szablony PL/EN/UK |
+| Design i łatwość obsługi (20%) | ciemny motyw o wysokim kontraście, przyciski ≥ 64 dp, 1 dotknięcie dla kluczowych akcji, kolor zawsze z ikoną i tekstem, czarne tło (OLED), alarm jako syrena z migającym ekranem, szablony PL/EN/UK |
 | Stabilność, synchronizacja, wdrożenie (10%) | store-and-forward w Room; inwentarz + deduplikacja; limit i kolejka połączeń; ekran diagnostyczny; 22 testy jednostkowe; projekt pod integrację z mObywatelem |
 
 ## Znane ograniczenia i plan rozwoju

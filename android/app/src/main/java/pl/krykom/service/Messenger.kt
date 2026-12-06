@@ -141,6 +141,16 @@ class Messenger(
         return sendAlert(old.level, old.template, text, old.radiusM, ttlH, old.series, old.version + 1)
     }
 
+    /** Staff tells the SOS sender that help is on the way (signed with the staff key, sent with priority). */
+    fun sendHelpComing(report: MessageEntity, note: String): String? {
+        val s = staff() ?: return "Brak klucza sztabu"
+        val payload = StatusPayload(report.id.hexToBytes(), StatusState.HELP_COMING, 0, note.trim()).encode()
+        send(factory.build(s, MsgType.STATUS, Priority.URGENT, payload, report.sender), showInUi = false)
+        dao.setResponse(report.id, StatusState.HELP_COMING)
+        dao.markHandled(report.id)
+        return null
+    }
+
     fun cancelAlert(alert: MessageEntity): String? {
         val s = staff() ?: return "Brak klucza sztabu"
         send(factory.build(s, MsgType.ALERT_CANCEL, Priority.ALERT, SimplePayloads.cancel(alert.id.hexToBytes())), showInUi = false)

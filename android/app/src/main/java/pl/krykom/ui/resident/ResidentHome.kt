@@ -1,5 +1,6 @@
 package pl.krykom.ui.resident
 
+import androidx.compose.material.icons.filled.LocalShipping
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
@@ -150,18 +151,18 @@ fun ResidentHome(onOpenAlert: (String) -> Unit) {
     val ctx = LocalContext.current
     val alerts by remember { Graph.db.dao().alerts() }.collectAsState(initial = emptyList())
     Graph.prefs.changes.collectAsState().value
-    val critical = Graph.prefs.criticalMode
     val lang = Graph.prefs.lang
 
-    Column(Modifier.fillMaxSize().background(if (critical) Color.Black else K.bg)) {
+    Column(Modifier.fillMaxSize().background(K.bg)) {
         StatusStrip()
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            HelpComingCard()
             SosButton()
-            if (!critical) {
+            run {
                 fun send(t: Int) {
                     val err = Graph.messenger.sendTemplate(t)
                     Toast.makeText(ctx, err ?: "Wysłano: ${Templates.label(t, lang)}", Toast.LENGTH_SHORT).show()
@@ -178,6 +179,27 @@ fun ResidentHome(onOpenAlert: (String) -> Unit) {
             if (alerts.isEmpty()) Centered("Brak komunikatów")
             alerts.forEach { AlertRow(it) { onOpenAlert(it.id) } }
         }
+    }
+}
+
+/** Staff confirmed the SOS: "help is on the way", until the resident taps OK (or 6 h pass). */
+@Composable
+private fun HelpComingCard() {
+    val me = Graph.myCode ?: return
+    val since = remember { System.currentTimeMillis() / 1000 - 6 * 3600 }
+    val help by remember { Graph.db.dao().helpComing(me, since) }.collectAsState(initial = null)
+    val h = help ?: return
+    Column(
+        Modifier.fillMaxWidth().background(K.blue, RoundedCornerShape(20.dp)).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.LocalShipping, null, Modifier.size(36.dp), tint = Color.Black)
+            Text("  Pomoc jest w drodze", fontSize = 26.sp, fontWeight = FontWeight.Black, color = Color.Black)
+        }
+        if (h.text.isNotBlank()) Text(h.text, fontSize = 20.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+        Text("Służby przyjęły Twoje zgłoszenie · ${timeAgo(h.createdAt)}. Zostań w miejscu, jeśli to bezpieczne.", fontSize = 16.sp, color = Color.Black)
+        BigButton("OK, rozumiem", Color.Black, icon = Icons.Default.CheckCircle) { Graph.db.dao().markRead(h.id) }
     }
 }
 

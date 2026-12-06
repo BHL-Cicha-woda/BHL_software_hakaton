@@ -30,6 +30,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +68,29 @@ fun AlertScreen(alertId: String, onClose: () -> Unit) {
 
     LaunchedEffect(a.id) { if (!Graph.prefs.staffMode) Graph.messenger.markAlertRead(a) }
 
+    // While the siren sounds: screen on, shown over the lock screen, full brightness, and flashing.
+    val ringing by Graph.alarm.ringing.collectAsState()
+    val activity = ctx as? android.app.Activity
+    DisposableEffect(ringing) {
+        val w = activity?.window
+        if (ringing && w != null) {
+            activity.setShowWhenLocked(true); activity.setTurnScreenOn(true)
+            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            w.attributes = w.attributes.apply { screenBrightness = 1f }
+        }
+        onDispose {
+            if (w != null) {
+                activity.setShowWhenLocked(false); activity.setTurnScreenOn(false)
+                w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                w.attributes = w.attributes.apply { screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
+            }
+        }
+    }
+    val flash by rememberInfiniteTransition(label = "flash").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing)), label = "flash",
+    )
+    val flashOn = ringing && flash < 0.5f
+
     fun reply(code: Int) {
         Graph.alarm.dismiss()
         Graph.messenger.respondToAlert(a, code, address.trim())
@@ -70,7 +99,9 @@ fun AlertScreen(alertId: String, onClose: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(color, color.darker(0.7f))))
+        Modifier.fillMaxSize()
+            .background(if (ringing && !flashOn) Brush.verticalGradient(listOf(if (onColor == Color.White) Color.Black else Color.White, color.darker(0.5f)))
+                else Brush.verticalGradient(listOf(color, color.darker(0.7f))))
             .verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

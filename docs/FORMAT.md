@@ -36,7 +36,7 @@ Klucze publiczne przesyłane są jako surowe X‖Y (64 B).
 | 2 | SOS | kod szablonu (1) + notatka UTF-8 | nadawcy |
 | 3 | ALERT | poziom (1: 0 INFO/1 WARNING/2 ALARM) + szablon (1) + seria (4) + wersja (1) + tekst UTF-8 | **sztabu** |
 | 4 | ALERT_CANCEL | msgId odwoływanego komunikatu (16) | **sztabu** |
-| 5 | STATUS | refMsgId (16) + stan (1: 1 DELIVERED/2 READ/3 RESPONDED) + kod odpowiedzi (1) + adres/piętro UTF-8 | nadawcy |
+| 5 | STATUS | refMsgId (16) + stan (1: 1 DELIVERED/2 READ/3 RESPONDED/4 HELP_COMING – tylko od Sztabu do autora SOS, adres = notatka) + kod odpowiedzi (1) + adres/piętro UTF-8 | nadawcy |
 | 6 | STATUS_BATCH | zarezerwowany | – |
 | 7 | REGISTRY_UPDATE | kod (8) + zaufanie (1) + czy klucz (1) + [klucz (64)] + imię UTF-8 (≤ 40) | **sztabu** |
 | 8 | REVOKE | kod (8) | **sztabu** |

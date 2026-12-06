@@ -52,6 +52,8 @@ object StatusState {
     const val DELIVERED = 1
     const val READ = 2
     const val RESPONDED = 3
+    /** Staff -> resident who sent an SOS: help is on the way; address field carries the note (e.g. ETA). */
+    const val HELP_COMING = 4
 }
 
 /** STATUS: reference to a message, state, optional response template and address/floor. */

@@ -30,9 +30,6 @@ class Prefs(ctx: Context) {
     var crisisMode: Boolean
         get() = sp.getBoolean("crisis", true)
         set(v) = edit { putBoolean("crisis", v) }
-    var criticalMode: Boolean
-        get() = sp.getBoolean("critical", false)
-        set(v) = edit { putBoolean("critical", v) }
     var batteryThreshold: Int
         get() = sp.getInt("battery_threshold", 50)
         set(v) = edit { putInt("battery_threshold", v) }

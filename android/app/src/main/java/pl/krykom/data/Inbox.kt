@@ -119,6 +119,11 @@ class Inbox(
             MsgType.STATUS -> {
                 val p = runCatching { StatusPayload.decode(m.payload) }.getOrNull() ?: return
                 val ref = p.refId.toHex()
+                if (me != null && m.recipient == me && m.sender == registry.staffCode && p.state == StatusState.HELP_COMING) {
+                    dao.insertMessage(base(m, own = false).copy(template = StatusState.HELP_COMING, text = p.address))
+                    alarm.helpComing(p.address)
+                    return
+                }
                 if (me != null && m.recipient == me && p.state >= StatusState.DELIVERED) dao.raiseDelivery(listOf(ref), 2)
                 if (staff && m.recipient == registry.staffCode) {
                     val old = dao.status(ref, m.sender)

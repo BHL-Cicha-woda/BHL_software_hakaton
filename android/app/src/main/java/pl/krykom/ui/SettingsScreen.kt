@@ -124,7 +124,6 @@ fun SettingsScreen(onDiagnostics: () -> Unit) {
                 p.crisisMode = it
                 if (it) MeshService.start(ctx) else MeshService.stop(ctx)
             }
-            if (!p.staffMode) SwitchRow("Tryb krytyczny", "Ciemny ekran: tylko SOS i komunikaty służb", p.criticalMode) { p.criticalMode = it }
         }
 
         AlarmPermissionsCard()
